@@ -22,6 +22,16 @@ disposable data. Keep GitHub off and leave credentials out of the offline pass.
 A pass there verifies behavior in that environment, not compatibility with the
 original PC's policy.
 
+## v0.4 mixed-display pass
+
+- [ ] On displays set to different Windows scaling percentages, focus a window
+      on each in turn. The bean, if present, should follow that monitor's lower
+      right work area and remain recognizable. It should still be click-through.
+- [ ] Trigger a question on each monitor. Compare the gremlin, speech, text
+      field, and button sizing. Focus a different monitor during an active
+      visit: the current scene should stay put, and the next should use the
+      new monitor. Check ordinary speech and the edges of both work areas.
+
 ## v0.3 usability pass
 
 - [ ] Compare the character and the face badge in the system tray at normal

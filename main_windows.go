@@ -82,6 +82,7 @@ type scene struct {
 	event     Event
 	started   time.Time
 	work      rect
+	scale     uiScale
 	actorX    int32
 	left      bool
 	target    point
@@ -92,6 +93,10 @@ type scene struct {
 }
 
 type application struct {
+	dpiProbe, replyFont                                              uintptr
+	probeBounds                                                      rect
+	beanBox                                                          replyLayout
+	beanScale                                                        uiScale
 	m                                                                Memory
 	reply, replyEdit                                                 uintptr
 	replyID, replyHint                                               string
@@ -219,6 +224,8 @@ func (a *application) initWindows() error {
 		return err
 	}
 	a.host = h
+	// Hidden monitor probe. Failure only disables per-monitor scaling.
+	a.dpiProbe, _, _ = pCreate.Call(exTool|exNoActivate, uintptr(unsafe.Pointer(wide(names[dispatcher]))), uintptr(unsafe.Pointer(wide(""))), wsPopup, 0, 0, 1, 1, 0, 0, a.instance, 0)
 	v, _, _ := pRegMsg.Call(uintptr(unsafe.Pointer(wide("TaskbarCreated"))))
 	a.restartMsg = uint32(v)
 	a.ticon = a.makeIcon()
@@ -422,7 +429,7 @@ func (a *application) tick() {
 		return
 	}
 	now := time.Now()
-	f := foreground()
+	f := a.desktopForeground()
 	blocked := fullScreen(f)
 	if blocked {
 		pShow.Call(a.bean, swHide)
@@ -478,7 +485,7 @@ func (a *application) tick() {
 	a.disturb(false, true)
 }
 func (a *application) disturb(skip, automatic bool) {
-	if a.m.Paused || a.scene != nil || fullScreen(foreground()) {
+	if a.m.Paused || a.scene != nil || fullScreen(a.desktopForeground()) {
 		return
 	}
 	now := time.Now()
@@ -496,28 +503,54 @@ func (a *application) disturb(skip, automatic bool) {
 	}
 	a.play(e, automatic, nil)
 }
+
+// Opening our tray menu temporarily foregrounds the hidden dispatcher.
+// Keep the user's last real focused window as the monitor anchor.
+func (a *application) desktopForeground() uintptr {
+	fg := foreground()
+	switch fg {
+	case 0, a.host, a.reply, a.dpiProbe, a.bean, a.sprite, a.secondary:
+		if a.screenFG != 0 && yes(pIsWindow, a.screenFG) {
+			return a.screenFG
+		}
+		return 0
+	}
+	a.screenFG = fg
+	return fg
+}
+
 func (a *application) positionBean() {
 	if a.bean == 0 {
 		return
 	}
-	if !a.m.Bean || a.m.Paused || fullScreen(foreground()) {
+	fg := a.desktopForeground()
+	if !a.m.Bean || a.m.Paused || fullScreen(fg) {
 		pShow.Call(a.bean, swHide)
 		return
 	}
-	r := monitorOf(0).Work
-	pPosition.Call(a.bean, ^uintptr(0), coord(r.R-47), coord(r.B-36), 30, 25, noActivate)
-	pShow.Call(a.bean, swNoActivate)
+	m := monitorOf(fg)
+	scale := a.scaleFor(m)
+	box := beanPosition(m.Work.R, m.Work.B, scale)
+	if box != a.beanBox || scale != a.beanScale {
+		a.beanBox, a.beanScale = box, scale
+		pPosition.Call(a.bean, ^uintptr(0), coord(box.x), coord(box.y), coord(box.width), coord(box.height), noActivate)
+		pInvalidate.Call(a.bean, 0, 0)
+	}
+	if !yes(pVisible, a.bean) {
+		pShow.Call(a.bean, swNoActivate)
+	}
 }
 func (a *application) play(e Event, guard bool, target *arm) {
 	if a.m.Paused || a.scene != nil {
 		return
 	}
-	fg := foreground()
+	fg := a.desktopForeground()
 	if fullScreen(fg) {
 		return
 	}
-	r := monitorOf(fg).Work
-	a.screenFG = fg
+	m := monitorOf(fg)
+	r, scale := m.Work, a.scaleFor(m)
+	d := scale.px
 	left := a.rand.Intn(2) == 0
 	last := -1
 	if a.hadStop {
@@ -530,33 +563,33 @@ func (a *application) play(e Event, guard bool, target *arm) {
 		a.nextStop, a.hadStop = stop, true
 	}
 	if e.Kind == "peek" {
-		end.X = r.R - 76
+		end.X = r.R - d(76)
 		left = false
 	}
 	if e.Kind == "measure" {
 		if b, ok := winRect(fg); ok {
 			end.X = b.L + b.w()/2
-			end.Y = b.T + 26
+			end.Y = b.T + d(26)
 		}
 	}
 	if target != nil {
 		if b, ok := winRect(target.H); ok {
-			end = point{b.R - 41, b.T + 19}
+			end = point{b.R - d(41), b.T + d(19)}
 			left = b.L+b.w()/2 < r.L+r.w()/2
 		}
 	}
 	if e.Kind == "closeMemo" && a.memo != 0 {
 		if b, ok := winRect(a.memo); ok {
-			end = point{b.R - 43, b.T + 29}
+			end = point{b.R - d(43), b.T + d(29)}
 		}
 	}
-	end.X = max(r.L+8, min(end.X, r.R-99))
-	end.Y = max(r.T+min(160, r.h()/2), min(end.Y, r.B-96))
-	from := r.L - 100
+	end.X = max(r.L+d(8), min(end.X, r.R-d(102)))
+	end.Y = max(r.T+min(d(160), r.h()/2), min(end.Y, r.B-d(96)))
+	from := r.L - d(110)
 	if !left {
-		from = r.R + 60
+		from = r.R + d(60)
 	}
-	a.scene = &scene{event: e, started: time.Now(), work: r, left: left, target: end, from: from, guard: guard, targetArm: target}
+	a.scene = &scene{event: e, started: time.Now(), work: r, scale: scale, left: left, target: end, from: from, guard: guard, targetArm: target}
 	a.showBubble = false
 	a.hiding = false
 	a.currentText = e.Text
@@ -583,6 +616,7 @@ func (a *application) animate() {
 		a.finishScene()
 		return
 	}
+	d := s.scale.px
 	t := time.Since(s.started).Seconds()
 	enter := 1.13
 	hold := 1.4
@@ -609,20 +643,20 @@ func (a *application) animate() {
 	bob := int32(0)
 	walking := t < enter || t > enter+hold
 	if t < enter {
-		pos := sceneRoute(routePoint{float64(s.from), float64(s.work.B - 100)}, routePoint{float64(x), float64(y)}, t/enter)
+		pos := sceneRoute(routePoint{float64(s.from), float64(s.work.B - d(100))}, routePoint{float64(x), float64(y)}, t/enter)
 		x, y = int32(pos.x), int32(pos.y)
-		bob = int32(math.Abs(math.Sin(t*21)) * 5)
+		bob = int32(math.Abs(math.Sin(t*21)) * float64(d(5)))
 	} else if t > enter+hold {
-		out := s.work.L - 100
+		out := s.work.L - d(110)
 		if s.left {
-			out = s.work.R + 60
+			out = s.work.R + d(60)
 		}
 		if s.event.Kind == "peek" {
-			out = s.work.R + 65
+			out = s.work.R + d(65)
 		}
-		pos := sceneRoute(routePoint{float64(x), float64(y)}, routePoint{float64(out), float64(s.work.B - 100)}, (t-enter-hold)/1.05)
+		pos := sceneRoute(routePoint{float64(x), float64(y)}, routePoint{float64(out), float64(s.work.B - d(100))}, (t-enter-hold)/1.05)
 		x, y = int32(pos.x), int32(pos.y)
-		bob = int32(math.Abs(math.Sin(t*22)) * 5)
+		bob = int32(math.Abs(math.Sin(t*22)) * float64(d(5)))
 	}
 	if t >= enter && !s.arrived {
 		s.arrived = true
@@ -641,18 +675,18 @@ func (a *application) animate() {
 		a.frame = 4 + int(t*4)%2
 	}
 	a.hiding = s.event.Kind == "peek" && s.arrived && !walking
-	w := int32(105)
-	h := int32(91)
+	w := d(105)
+	h := d(91)
 	if a.showBubble {
-		w = min(416, s.work.w())
-		h = 184
+		w = min(d(416), s.work.w())
+		h = d(184)
 	}
 	px := x
 	if a.showBubble {
-		px = max(s.work.L, min(x-20, s.work.R-w))
+		px = max(s.work.L, min(x-d(20), s.work.R-w))
 	}
-	s.actorX = x - px + 8
-	py := y - h + 83 - bob
+	s.actorX = s.scale.units(x-px) + 8
+	py := y - h + d(83) - bob
 	a.visualWidth = w
 	a.visualHeight = h
 	pPosition.Call(a.sprite, ^uintptr(0), coord(px), coord(py), coord(w), coord(h), noActivate)
@@ -661,11 +695,11 @@ func (a *application) animate() {
 	}
 	pInvalidate.Call(a.sprite, 0, 0)
 	if s.event.Kind == "chase" {
-		dx := int32(94)
+		dx := d(105)
 		if s.left {
-			dx = -94
+			dx = -d(105)
 		}
-		pPosition.Call(a.secondary, ^uintptr(0), coord(x+dx), coord(y-15), 105, 91, noActivate)
+		pPosition.Call(a.secondary, ^uintptr(0), coord(x+dx), coord(y-d(15)), coord(d(105)), coord(d(91)), noActivate)
 		if !yes(pVisible, a.secondary) {
 			pShow.Call(a.secondary, swNoActivate)
 		}

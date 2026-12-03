@@ -20,7 +20,7 @@ func (a *application) menu() {
 		return
 	}
 	a.inMenu = true
-	focused := foreground()
+	focused := a.desktopForeground()
 	p := cursorPoint()
 	h, _, _ := pMenu.Call()
 	if h == 0 {
@@ -108,7 +108,7 @@ func (a *application) menu() {
 			a.play(Event{Kind: "ask", Text: q.text}, false, nil)
 		}
 	case menuTryQuestion:
-		if _, named := a.m.Answers["department"]; live && a.m.Question == "" && !named && !fullScreen(foreground()) {
+		if _, named := a.m.Answers["department"]; live && a.m.Question == "" && !named && !fullScreen(a.desktopForeground()) {
 			a.m.Question = "department"
 			a.persist()
 			a.play(Event{Kind: "ask", Text: questions["department"].text}, false, nil)

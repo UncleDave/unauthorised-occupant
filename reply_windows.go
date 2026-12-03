@@ -13,8 +13,9 @@ func (a *application) openReply(s *scene) {
 		return
 	}
 	a.replyID = id // One attempt per visit; tray fallback if Windows refuses it.
-	r := placeReply(s.work.L, s.work.T, s.work.R, s.work.B, s.target.X, s.target.Y)
-	if r.width < 260 || r.height < 132 {
+	d := s.scale.px
+	r := placeReplyScaled(s.work.L, s.work.T, s.work.R, s.work.B, s.target.X, s.target.Y, s.scale)
+	if r.width < d(260) || r.height < d(132) {
 		a.currentText = q.text + " [Answer in the tray.]"
 		return
 	}
@@ -24,27 +25,32 @@ func (a *application) openReply(s *scene) {
 		return
 	}
 	a.reply = h
+	a.replyFont, _, _ = pFont.Call(coord(d(-15)), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(wide("Segoe UI"))))
+	w := s.scale.units(r.width)
 	complete := true
 	create := func(class, label string, id uintptr, x, y, w, height int32, extra uintptr) uintptr {
 		const wsChildVisible = 0x50010000 // WS_CHILD | WS_VISIBLE | WS_TABSTOP
-		c, _, _ := pCreate.Call(0, uintptr(unsafe.Pointer(wide(class))), uintptr(unsafe.Pointer(wide(label))), wsChildVisible|extra, coord(x), coord(y), coord(w), coord(height), h, id, a.instance, 0)
+		c, _, _ := pCreate.Call(0, uintptr(unsafe.Pointer(wide(class))), uintptr(unsafe.Pointer(wide(label))), wsChildVisible|extra, coord(d(x)), coord(d(y)), coord(d(w)), coord(d(height)), h, id, a.instance, 0)
 		if c == 0 {
 			complete = false
 			return 0
 		}
-		font, _, _ := pStock.Call(17) // DEFAULT_GUI_FONT
+		font := a.replyFont
+		if font == 0 {
+			font, _, _ = pStock.Call(17)
+		}
 		pSend.Call(c, 0x0030, font, 1)
 		return c
 	}
 	if len(q.choices) == 0 {
-		a.replyEdit = create("EDIT", "", 405, 14, 86, r.width-111, 28, 0x00800080) // WS_BORDER | ES_AUTOHSCROLL
+		a.replyEdit = create("EDIT", "", 405, 14, 86, w-111, 28, 0x00800080) // WS_BORDER | ES_AUTOHSCROLL
 		if a.replyEdit != 0 {
 			pSend.Call(a.replyEdit, 0x00c5, 120, 0) // EM_SETLIMITTEXT in UTF-16 code units.
 		}
-		create("BUTTON", "File reply", 404, r.width-89, 84, 73, 31, 0)
+		create("BUTTON", "File reply", 404, w-89, 84, 73, 31, 0)
 		a.replyHint = "Up to 60 characters. Saved on this PC."
 	} else {
-		bw := (r.width - 46) / int32(len(q.choices))
+		bw := (w - 46) / int32(len(q.choices))
 		for i, choice := range q.choices {
 			create("BUTTON", choice, uintptr(401+i), 14+int32(i)*(bw+5), 84, bw, 30, 0x2000) // BS_MULTILINE
 		}
@@ -67,6 +73,10 @@ func (a *application) closeReply() {
 	a.replyID, a.replyHint = "", ""
 	if h != 0 {
 		pDestroy.Call(h)
+	}
+	if a.replyFont != 0 {
+		pDel.Call(a.replyFont)
+		a.replyFont = 0
 	}
 }
 
@@ -115,6 +125,13 @@ func (a *application) paintReply() {
 	var r rect
 	pGetClient.Call(h, uintptr(unsafe.Pointer(&r)))
 	fill(dc, r, rgb(255, 244, 215))
+	scale := uiScale(baseDPI)
+	if a.scene != nil {
+		scale = a.scene.scale
+	}
+	used, restore := logicalDC(dc, scale)
+	defer restore()
+	r.R, r.B = used.units(r.R), used.units(r.B)
 	pBk.Call(dc, 1)
 	pColor.Call(dc, uintptr(rgb(113, 64, 43)))
 	drawText(dc, "THE OCCUPANT  •  QUESTION", rect{14, 9, r.R - 14, 28}, -13, 700, 0x24)

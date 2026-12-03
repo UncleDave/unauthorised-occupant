@@ -31,6 +31,12 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] Put native answer buttons directly in question bubbles; add a short typed answer with a delayed local payoff and keep the tray fallback.
 - [ ] Verify the new size, stopping spots, reply controls, and focus behavior on Windows.
 
+## v0.4: mixed-DPI displays
+
+- [x] Apply each monitor's Windows display scale to the sprite, speech bubbles, reply controls, and props.
+- [x] Give the bean a larger, brighter outline and keep it inset from the taskbar on the active monitor.
+- [ ] Verify on the owner's mixed display setup that the bean remains legible and native replies remain readable and clickable.
+
 ## Windows test status
 
 The first v0.2 launch was blocked by Defender's executable reputation rule

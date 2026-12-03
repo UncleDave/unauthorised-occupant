@@ -21,10 +21,15 @@ type replyLayout struct {
 }
 
 func placeReply(left, top, right, bottom, actorX, actorY int32) replyLayout {
-	w, h := min(416, right-left), min(142, bottom-top)
+	return placeReplyScaled(left, top, right, bottom, actorX, actorY, baseDPI)
+}
+
+func placeReplyScaled(left, top, right, bottom, actorX, actorY int32, s uiScale) replyLayout {
+	d := s.px
+	w, h := min(d(416), right-left), min(d(142), bottom-top)
 	return replyLayout{
-		max(left, min(actorX-18, right-w)),
-		max(top, min(actorY-h-3, bottom-h)),
+		max(left, min(actorX-d(18), right-w)),
+		max(top, min(actorY-h-d(3), bottom-h)),
 		w, h,
 	}
 }

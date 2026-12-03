@@ -1,5 +1,5 @@
 AN UNAUTHORISED OCCUPANT
-Field release 0.3 | Windows 10/11, 64-bit Intel or AMD
+Field release 0.4 | Windows 10/11, 64-bit Intel or AMD
 
 1. Extract the entire ZIP to a normal folder. Run Occupant.exe. No installer,
    admin access, account, API key, or separate runtime is required.
@@ -16,6 +16,9 @@ Field release 0.3 | Windows 10/11, 64-bit Intel or AMD
 4. Emergency pause: Ctrl+Shift+F10 if Windows lets the app register it, or
    "Emergency pause" in the tray. "Evict occupant (quit)" closes the app.
    It does not configure itself to run at sign-in.
+
+The sprite, bubbles and bean follow the selected monitor's Windows display
+scale. The bean follows the active window's monitor and is click-through.
 
 The occupant lives locally. Most visits are small or silent; less frequent
 ones leave persistent evidence. It defers automatic visits while you're away

@@ -76,12 +76,19 @@ func (a *application) paint(h uintptr) {
 		draw = mem
 	}
 	fill(draw, bounds, transKey)
+	scale := a.beanScale
+	if h != a.bean && a.scene != nil {
+		scale = a.scene.scale
+	}
+	used, restore := logicalDC(draw, scale)
+	logical := rect{0, 0, used.units(bounds.w()), used.units(bounds.h())}
 	switch h {
 	case a.bean:
 		a.paintBean(draw)
 	default:
-		a.paintCreature(draw, bounds, h == a.secondary)
+		a.paintCreature(draw, logical, h == a.secondary)
 	}
+	restore()
 	if draw == mem {
 		pBlt.Call(dc, 0, 0, coord(bounds.w()), coord(bounds.h()), mem, 0, 0, 0x00cc0020)
 		pSelect.Call(mem, old)
@@ -94,9 +101,10 @@ func (a *application) paint(h uintptr) {
 	}
 }
 func (a *application) paintBean(dc uintptr) {
-	rounded(dc, rect{2, 13, 19, 21}, rgb(50, 34, 32), 7)
-	rounded(dc, rect{4, 9, 21, 19}, rgb(147, 70, 44), 8)
-	rounded(dc, rect{7, 10, 14, 13}, rgb(224, 149, 95), 5)
+	rounded(dc, rect{4, 10, 39, 27}, rgb(50, 34, 32), 15)
+	rounded(dc, rect{5, 6, 40, 24}, rgb(238, 157, 90), 17)
+	rounded(dc, rect{7, 8, 38, 22}, rgb(166, 77, 44), 14)
+	rounded(dc, rect{11, 9, 24, 13}, rgb(255, 195, 129), 7)
 }
 func (a *application) paintCreature(dc uintptr, b rect, impostor bool) {
 	h := b.h()
