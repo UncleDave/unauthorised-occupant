@@ -1,7 +1,5 @@
 # An Unauthorised Occupant: build plan
 
-Based on [Idea opinion request](https://chatgpt.com/c/6b10c4f2-dac0-83ed-9dc1-b908d2b3c7f1).
-
 A little guy lives on the Windows desktop and has a life of his own. Most visits should be a quiet “what?”; the occasional one should earn a “GOD DAMMIT”. He can ask an apparently pointless question, go quiet for days, then use the answer for something nobody asked him to do. The character should visibly perform the act, not just announce it.
 
 ## v0.1 baseline
