@@ -56,6 +56,12 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] Give the bean an actual click target without taking keyboard focus. Distinct pokes can lead to a persistent local story.
 - [ ] Verify quiet mode with a borderless or windowed game and test the bean's click target on Windows.
 
+## v0.8 candidate: room to roam
+
+- [x] Occasionally send ordinary ambient visits to a different display. Window-specific scenes stay with their targets.
+- [x] While fullscreen, allow only a silent, click-through visit on a separate display; no visit if there is no safe screen or the app is explicitly protected.
+- [ ] Verify fullscreen and borderless routing, no focus change, and mixed-DPI positioning on Windows.
+
 ## Windows test status
 
 The first v0.2 launch was blocked by Defender's executable reputation rule

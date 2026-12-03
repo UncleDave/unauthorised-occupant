@@ -31,8 +31,11 @@ If an app cannot be identified, use emergency pause. Full-screen recognition
 still applies independently.
 
 The occupant lives locally. Most visits are small or silent; less frequent
-ones leave persistent evidence. It defers automatic visits while you're away
-from the keyboard or a recognised full-screen window is active.
+ones leave persistent evidence. Some quiet visits pick another monitor.
+When a recognised full-screen app is active, only an occasional silent,
+click-through visit on a separate monitor is allowed. With one screen, or
+an explicit Keep out setting for the active app, he stays hidden. Automatic
+visits are deferred while you're away from the keyboard.
 In normal mode, new visits typically wait 22–105 minutes. The first visit is
 sooner. In-progress plots and stories survive a restart and can take days.
 

@@ -87,6 +87,8 @@ type moved struct {
 }
 type scene struct {
 	event                    Event
+	display                  displayChoice
+	fullscreenVisit          bool
 	started                  time.Time
 	work                     rect
 	scale                    uiScale
@@ -128,7 +130,7 @@ type application struct {
 	undo                                                             *moved
 	screenFG                                                         uintptr
 	trayOK                                                           bool
-	trayNext                                                         time.Time
+	trayNext, screenTryNext                                          time.Time
 	githubArmed                                                      *liveGitHub
 	githubResults                                                    chan gitHubReply
 	githubCancel                                                     context.CancelFunc
@@ -452,13 +454,19 @@ func (a *application) tick() {
 	}
 	now := time.Now()
 	f := a.desktopForeground()
-	blocked := a.blockedHere(f)
+	covered, fullscreen := fullscreenBounds(f)
+	quiet := a.quiet(f)
+	blocked := fullscreen || quiet
 	if blocked {
 		pShow.Call(a.bean, swHide)
 	} else if a.m.Bean {
 		a.positionBean()
 	}
-	if a.scene != nil || blocked || idle() > 4*60*1000 {
+	if a.scene != nil || quiet || idle() > 4*60*1000 {
+		return
+	}
+	if fullscreen {
+		a.fullscreenVisit(now, f, covered)
 		return
 	}
 	if a.handleGitHubReply() {
@@ -574,7 +582,17 @@ func (a *application) play(e Event, guard bool, target *arm) {
 	if a.blockedHere(fg) {
 		return
 	}
-	m := monitorOf(fg)
+	m := displayChoice{info: monitorOf(fg)}
+	if guard && target == nil && e.Arg != "bean-poke" && canRoam(e.Kind) && a.rand.Intn(3) == 0 {
+		if other, ok := a.otherDisplay(fg, rect{}); ok {
+			m = other
+		}
+	}
+	a.playOn(e, guard, target, fg, m, false)
+}
+
+func (a *application) playOn(e Event, guard bool, target *arm, fg uintptr, display displayChoice, fullscreen bool) {
+	m := display.info
 	r, scale := m.Work, a.scaleFor(m)
 	d := scale.px
 	left := a.rand.Intn(2) == 0
@@ -624,14 +642,16 @@ func (a *application) play(e Event, guard bool, target *arm) {
 	if !left {
 		from = r.R + d(60)
 	}
-	a.scene = &scene{event: e, started: time.Now(), work: r, scale: scale, left: left, target: end, from: from, guard: guard, targetArm: target, tape: tape}
+	a.scene = &scene{event: e, display: display, fullscreenVisit: fullscreen, started: time.Now(), work: r, scale: scale, left: left, target: end, from: from, guard: guard, targetArm: target, tape: tape}
 	a.showBubble = false
 	a.hiding = false
 	a.currentText = e.Text
 	a.style = e.Kind
 	a.frame = 0
 	a.animate()
-	pSetTimer.Call(a.host, animTimer, 33, 0)
+	if a.scene != nil {
+		pSetTimer.Call(a.host, animTimer, 33, 0)
+	}
 }
 func (a *application) finishScene() {
 	a.closeReply()
@@ -647,7 +667,9 @@ func (a *application) animate() {
 	if s == nil {
 		return
 	}
-	if a.m.Paused || a.blockedHere(a.desktopForeground()) {
+	fg := a.desktopForeground()
+	covered, fullscreen := fullscreenBounds(fg)
+	if a.m.Paused || a.quiet(fg) || !s.monitorStillSafe(fg, covered, fullscreen) {
 		a.finishScene()
 		return
 	}
@@ -717,7 +739,9 @@ func (a *application) animate() {
 	}
 	if t >= enter && !s.arrived {
 		s.arrived = true
-		a.execute(s)
+		if !s.fullscreenVisit {
+			a.execute(s)
+		}
 	}
 	answerable := s.arrived && t < enter+hold && s.event.Kind == "ask" && a.m.Question != ""
 	if answerable && a.reply == 0 && a.replyID == "" {
@@ -751,6 +775,12 @@ func (a *application) animate() {
 	s.bubbleBelow = a.showBubble && py < s.work.T
 	if s.bubbleBelow {
 		py = y - d(2) - bob
+	}
+	// Entry/exit coordinates may lie on a neighboring screen. Hide that
+	// portion of a roaming path rather than ever drawing across a seam.
+	if s.display.handle != 0 && !s.display.info.Bounds.box().contains((rect{px, py, px + w, py + h}).box()) {
+		pShow.Call(a.sprite, swHide)
+		return
 	}
 	a.visualWidth = w
 	a.visualHeight = h

@@ -189,13 +189,17 @@ func monitorOf(h uintptr) monitorInfo {
 		packed := uint64(uint32(p.X)) | uint64(uint32(p.Y))<<32
 		m, _, _ = pMonitorPoint.Call(uintptr(packed), 2)
 	}
-	info := monitorInfo{Size: uint32(unsafe.Sizeof(monitorInfo{}))}
-	if ok, _, _ := pMonitorInfo.Call(m, uintptr(unsafe.Pointer(&info))); ok == 0 {
-		info.Bounds = rect{0, 0, 1024, 768}
-		info.Work = rect{0, 0, 1024, 720}
+	if info, ok := readMonitor(m); ok {
+		return info
 	}
-	return info
+	return monitorInfo{Bounds: rect{0, 0, 1024, 768}, Work: rect{0, 0, 1024, 720}}
 }
+func readMonitor(h uintptr) (monitorInfo, bool) {
+	info := monitorInfo{Size: uint32(unsafe.Sizeof(monitorInfo{}))}
+	ok, _, _ := pMonitorInfo.Call(h, uintptr(unsafe.Pointer(&info)))
+	return info, ok != 0
+}
+
 func foreground() uintptr { h, _, _ := pGetFG.Call(); return h }
 func title(h uintptr) string {
 	var b [260]uint16
@@ -210,12 +214,16 @@ func cls(h uintptr) string {
 func pid(h uintptr) uint32                    { var p uint32; pGetPID.Call(h, uintptr(unsafe.Pointer(&p))); return p }
 func yes(p *syscall.LazyProc, h uintptr) bool { x, _, _ := p.Call(h); return x != 0 }
 func fullScreen(h uintptr) bool {
+	_, ok := fullscreenBounds(h)
+	return ok
+}
+func fullscreenBounds(h uintptr) (rect, bool) {
 	if h == 0 || !yes(pVisible, h) {
-		return false
+		return rect{}, false
 	}
 	c := cls(h)
 	if c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd" || c == "Shell_SecondaryTrayWnd" {
-		return false
+		return rect{}, false
 	}
 	var r rect
 	ok := false
@@ -227,10 +235,10 @@ func fullScreen(h uintptr) bool {
 		r, ok = winRect(h)
 	}
 	if !ok {
-		return false
+		return rect{}, false
 	}
 	b := monitorOf(h).Bounds
-	return r.L <= b.L+1 && r.T <= b.T+1 && r.R >= b.R-1 && r.B >= b.B-1
+	return r, r.L <= b.L+1 && r.T <= b.T+1 && r.R >= b.R-1 && r.B >= b.B-1
 }
 func idle() uint32 {
 	li := inputInfo{Size: 8}

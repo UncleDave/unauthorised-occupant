@@ -104,8 +104,17 @@ original PC's policy.
       Restore it from the tray. Check Bait and the local action register.
 - [ ] Press emergency pause during a scene. Check the character disappears,
       any still-armed window is disarmed, and resuming does not rearm it. Leave
-      the app focused on a fullscreen window for a rehearsal interval; it
-      should defer the visit.
+      the app focused on a fullscreen window with only one monitor; all visits
+      should be deferred.
+- [ ] With two displays (ideally different DPI, one left of or above primary),
+      turn on **Fast rehearsal** and watch several intervals. With a normal
+      window focused, some ambient visits should go to the other screen. With a
+      harmless test app in exclusive or borderless fullscreen, expect only
+      occasional silent walk-bys on the other screen. Confirm no taskbar flash,
+      focus change, question, sound, opening, nudge, or close. Try changing
+      which screen is fullscreen mid-visit and unplugging the visit display;
+      the sprite should disappear without wandering onto the game display.
+      Explicit **Keep out of** should still stop visits on both screens.
 - [ ] Explicitly disable the browser setting for the offline pass. Check that
       website rehearsal is unavailable. To verify the browser prank separately,
       enable the setting and rehearse a fixed public page, then turn it off.
