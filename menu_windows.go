@@ -99,6 +99,15 @@ func (a *application) menu() {
 	}
 	item(menuTryWebsite, "Rehearse: a distressing website", live && a.m.Browser)
 	sep()
+	startup, startupErr := startupRegistered()
+	switch {
+	case startupErr != nil:
+		item(0, "Start with Windows (unavailable)", false)
+	case startup:
+		item(menuStartWithWindows, "Remove start-at-sign-in entry", true)
+	default:
+		item(menuStartWithWindows, "Start with Windows", true)
+	}
 	item(menuExit, "Evict occupant (quit)", true)
 	pSetFG.Call(a.host)
 	choice, _, _ := pMenuTrack.Call(h, 0x102, coord(p.X), coord(p.Y), 0, a.host, 0)
@@ -263,6 +272,16 @@ func (a *application) menu() {
 		a.play(Event{Kind: "pr", Text: "The code is fine. I object to the circumstances under which it was written."}, false, nil)
 	case menuTryWebsite:
 		a.play(Event{Kind: "browser", Arg: "goose", Text: "Explain."}, false, nil)
+	case menuStartWithWindows:
+		if startupErr == nil {
+			if err := setStartup(!startup); err != nil {
+				a.alert("Could not change startup: " + err.Error())
+			} else if !startup {
+				a.alert("Added this copy for your next Windows sign-in. Keep it in this folder, and use the tray to remove the entry if you move or uninstall it.")
+			} else {
+				a.alert("Removed the Windows sign-in entry. He's still running for now.")
+			}
+		}
 	case menuExit:
 		pDestroy.Call(a.host)
 	}

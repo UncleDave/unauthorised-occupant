@@ -132,3 +132,13 @@ original PC's policy.
       action record. Do not run this against a live working PR.
 - [ ] Reopen or discard the disposable draft as the owner prefers and revoke
       the short-lived token after testing.
+
+## Start with Windows
+
+- [ ] On a fresh Windows profile, launch from a stable local path containing a
+      space. Confirm no startup entry is created until you choose **Start with
+      Windows**. Sign out and back in; one instance should appear.
+- [ ] Turn it off using **Remove start-at-sign-in entry**. Sign out and back in;
+      it should not appear. Move the portable copy and verify enabling from the
+      new folder starts the new copy. Do not change Defender or startup policy
+      if Windows rejects the executable.

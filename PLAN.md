@@ -62,6 +62,10 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] While fullscreen, allow only a silent, click-through visit on a separate display; no visit if there is no safe screen or the app is explicitly protected.
 - [ ] Verify fullscreen and borderless routing, no focus change, and mixed-DPI positioning on Windows.
 
+- [x] Add an opt-in per-user sign-in entry for the current executable, removable from the tray.
+- [ ] Verify Windows sign-in, opt-out, and moving the portable app in a live Windows pass.
+- [ ] Choose a private update channel, verify signed artifacts, and test updating without losing state or bypassing Windows security.
+
 ## Windows test status
 
 The first v0.2 launch was blocked by Defender's executable reputation rule

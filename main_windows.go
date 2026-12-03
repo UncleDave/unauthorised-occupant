@@ -65,6 +65,7 @@ const (
 	menuActionLog
 	menuGitHubArm
 	menuGitHubDisarm
+	menuStartWithWindows
 	menuExit
 )
 const answerBase = 200

@@ -16,7 +16,11 @@ Field release 0.7 | Windows 10/11, 64-bit Intel or AMD
    automatic visits every 45–110 seconds, then turn it off for longer gaps.
 4. Emergency pause: Ctrl+Shift+F10 if Windows lets the app register it, or
    "Emergency pause" in the tray. "Evict occupant (quit)" closes the app.
-   It does not configure itself to run at sign-in.
+   To launch it after you sign in, put Occupant.exe in the folder you intend
+   to keep it in and choose "Start with Windows" from the tray. This is off
+   by default, applies only to your account, and needs no administrator
+   access. Remove the entry from the tray before moving or deleting the app.
+   Windows Startup apps can independently disable it.
 
 The sprite, bubbles and bean follow the selected monitor's Windows display
 scale. The bean follows the active window's monitor. Only the painted bean
