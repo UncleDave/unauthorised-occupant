@@ -5,6 +5,23 @@ app first. No admin access is needed. Use a disposable Notepad window and use
 only the generated test exhibit in Bait. Record Windows version, monitor scale
 and the result of each line. Keep any unrelated work out of screenshots.
 
+## Launch gate
+
+**v0.2: blocked before launch on the first test PC.** File Explorer tried to
+open the unsigned `Occupant.exe` from Downloads and Defender recorded
+[ASR event 1121](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-windows-events)
+for the [executable reputation rule](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference#block-executable-files-from-running-unless-they-meet-a-prevalence-age-or-trusted-list-criterion). No matching malware detection
+was reported. That does not establish safety, and no desktop behavior was
+observed. The packaged binary was reproduced byte for byte from the release
+source; that verifies provenance, not safety or approval under this policy.
+
+If launch is blocked, stop and record the event and rule. Do not change Defender
+settings or add exclusions to run this checklist. Resume on an authorized,
+isolated Windows test environment with normal security controls and only
+disposable data. Keep GitHub off and leave credentials out of the offline pass.
+A pass there verifies behavior in that environment, not compatibility with the
+original PC's policy.
+
 ## Offline pass (about five minutes)
 
 - [ ] Extract the ZIP and open Occupant.exe. Check the tray overflow if the icon

@@ -24,6 +24,15 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] Local action register and recovery hints are available from the tray, with a bounded history.
 - [x] Disposable file bait is supported. GitHub is off by default and the optional flow requires confirmation for one exact disposable personal draft. Mock tests check rehearsal isolation and target revalidation; no real draft was touched.
 
+## Windows test status
+
+The first v0.2 launch was blocked by Defender's executable reputation rule
+(ASR event 1121), before any desktop checks ran. The release binary was
+reproduced from source byte for byte, but that is not a security clearance.
+Keep the rule in place and resume the [Windows acceptance pass](WINDOWS-SMOKE.md)
+in an authorized test environment. Compatibility with the original PC remains
+unverified.
+
 ## Done when
 
 - [ ] Run the release on a real Windows desktop and verify tray access, movement on scaled displays, safe window close, emergency pause, file recovery and a full callback after restart.
