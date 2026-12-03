@@ -7,12 +7,12 @@ and the result of each line. Keep any unrelated work out of screenshots.
 
 ## Launch gate
 
-**v0.2: blocked before launch on the first test PC.** File Explorer tried to
+**v0.2: first launch attempt was blocked.** File Explorer tried to
 open the unsigned `Occupant.exe` from Downloads and Defender recorded
 [ASR event 1121](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-windows-events)
 for the [executable reputation rule](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference#block-executable-files-from-running-unless-they-meet-a-prevalence-age-or-trusted-list-criterion). No matching malware detection
-was reported. That does not establish safety, and no desktop behavior was
-observed. The packaged binary was reproduced byte for byte from the release
+was reported. That does not establish safety. The owner later observed a
+successful v0.2 launch and gave feedback on size and placement. The packaged binary was reproduced byte for byte from the release
 source; that verifies provenance, not safety or approval under this policy.
 
 If launch is blocked, stop and record the event and rule. Do not change Defender
@@ -22,6 +22,19 @@ disposable data. Keep GitHub off and leave credentials out of the offline pass.
 A pass there verifies behavior in that environment, not compatibility with the
 original PC's policy.
 
+## v0.3 usability pass
+
+- [ ] Compare the character and the face badge in the system tray at normal
+      size. The character should remain click-through.
+- [ ] Trigger a few ordinary visits after each has finished. Check that the
+      stopping spot changes without clipping the sprite or bubble.
+- [ ] Answer a multiple-choice question directly in its bubble. Let another time
+      out and reopen it using **Show pending question** in the tray.
+- [ ] With no question already pending, use **Rehearse: name a department**.
+      The bubble should not take focus when it appears. Click its text box and
+      file a short reply. Check Enter as well on a disposable profile. Use
+      **Play next promised callback now** after restart to verify the payoff.
+
 ## Offline pass (about five minutes)
 
 - [ ] Extract the ZIP and open Occupant.exe. Check the tray overflow if the icon
@@ -29,7 +42,7 @@ original PC's policy.
       fullscreen. Confirm the creature never takes focus or stops you clicking
       through it.
 - [ ] Enable **Fast rehearsal**. Use **Do something now** to get the first
-      question on a fresh profile. Answer from the tray, quit, reopen, and use
+      question on a fresh profile. Answer in the bubble, quit, reopen, and use
       **Play next promised callback now** twice. The second visit should recall
       the answer. Close the app during the entrance of a pending callback once,
       relaunch, and verify that it can be played once, not twice.

@@ -18,7 +18,7 @@ const appName = "An Unauthorised Occupant"
 
 var app *application
 var wndCallback = syscall.NewCallback(windowProc)
-var names = [5]string{"Occupant.Dispatch.v1", "Occupant.Sprite.v1", "Occupant.Office.v1", "Occupant.Bean.v1", "Occupant.SecondSprite.v1"}
+var names = [6]string{"Occupant.Dispatch.v1", "Occupant.Sprite.v1", "Occupant.Office.v1", "Occupant.Bean.v1", "Occupant.SecondSprite.v1", "Occupant.Reply.v1"}
 
 const (
 	dispatcher = 0
@@ -26,6 +26,7 @@ const (
 	office     = 2
 	bean       = 3
 	second     = 4
+	replyClass = 5
 )
 const (
 	coreTimer = 1
@@ -53,6 +54,7 @@ const (
 	menuTryFile
 	menuTryPR
 	menuTryWebsite
+	menuTryQuestion
 	menuActionLog
 	menuGitHubArm
 	menuGitHubDisarm
@@ -80,6 +82,7 @@ type scene struct {
 	event     Event
 	started   time.Time
 	work      rect
+	actorX    int32
 	left      bool
 	target    point
 	from      int32
@@ -90,6 +93,10 @@ type scene struct {
 
 type application struct {
 	m                                                                Memory
+	reply, replyEdit                                                 uintptr
+	replyID, replyHint                                               string
+	nextStop                                                         int
+	hadStop                                                          bool
 	data                                                             string
 	rand                                                             *rand.Rand
 	instance, host, sprite, secondary, bean, memo, edit, ticon       uintptr
@@ -177,6 +184,16 @@ func main() {
 		if int32(r) <= 0 {
 			break
 		}
+		if app.replyEdit != 0 && msg.HWND == app.replyEdit && msg.Message == 0x0100 {
+			switch msg.WParam {
+			case 13:
+				app.submitReply()
+				continue
+			case 27:
+				app.finishScene()
+				continue
+			}
+		}
 		pTranslate.Call(uintptr(unsafe.Pointer(&msg)))
 		pDispatch.Call(uintptr(unsafe.Pointer(&msg)))
 	}
@@ -231,19 +248,15 @@ func (a *application) makeIcon() uintptr {
 		and[i] = 255
 	}
 	var pix [1024]uint32
-	for y, row := range pixels {
-		for x, k := range row {
-			c, ok := palette[byte(k)]
+	for y := range 32 {
+		for x := range 32 {
+			c, ok := trayPixel(x, y)
 			if !ok {
 				continue
 			}
-			for dy := 0; dy < 2; dy++ {
-				for dx := 0; dx < 2; dx++ {
-					xx, yy := x*2+2+dx, 31-(y*2+2+dy)
-					and[yy*4+xx/8] &= ^byte(0x80 >> uint(xx%8))
-					pix[yy*32+xx] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255)
-				}
-			}
+			yy := 31 - y
+			and[yy*4+x/8] &= ^byte(0x80 >> uint(x%8))
+			pix[yy*32+x] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255)
 		}
 	}
 	h, _, _ := pCreateIcon.Call(a.instance, 32, 32, 1, 32, uintptr(unsafe.Pointer(&and[0])), uintptr(unsafe.Pointer(&pix[0])))
@@ -337,6 +350,28 @@ func windowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 				return 3
 			}
 			return 1
+		}
+	}
+	if h == a.reply && h != 0 {
+		switch msg {
+		case wmPaint:
+			a.paintReply()
+			return 0
+		case wmErase:
+			return 1
+		case 0x0111: // WM_COMMAND, sent by the native reply controls.
+			if l != 0 && w>>16 == 0 {
+				switch w & 0xffff {
+				case 401, 402, 403:
+					a.chooseReply(int(w&0xffff) - 401)
+				case 404:
+					a.submitReply()
+				}
+			}
+			return 0
+		case wmClose:
+			a.finishScene()
+			return 0
 		}
 	}
 	if h == a.memo && h != 0 {
@@ -484,9 +519,18 @@ func (a *application) play(e Event, guard bool, target *arm) {
 	r := monitorOf(fg).Work
 	a.screenFG = fg
 	left := a.rand.Intn(2) == 0
-	end := point{r.L + r.w()/2 - 35, r.B - 100}
+	last := -1
+	if a.hadStop {
+		last = a.nextStop
+	}
+	stop := variedStop(a.rand.Intn(len(stopZones)), last)
+	dx, dy := desktopStop(r.w(), r.h(), stop)
+	end := point{r.L + dx, r.T + dy}
+	if target == nil && e.Kind != "peek" && e.Kind != "measure" && e.Kind != "closeMemo" {
+		a.nextStop, a.hadStop = stop, true
+	}
 	if e.Kind == "peek" {
-		end.X = r.R - 60
+		end.X = r.R - 76
 		left = false
 	}
 	if e.Kind == "measure" {
@@ -506,8 +550,8 @@ func (a *application) play(e Event, guard bool, target *arm) {
 			end = point{b.R - 43, b.T + 29}
 		}
 	}
-	end.X = max(r.L+12, min(end.X, r.R-55))
-	end.Y = max(r.T+105, min(end.Y, r.B-73))
+	end.X = max(r.L+8, min(end.X, r.R-99))
+	end.Y = max(r.T+min(160, r.h()/2), min(end.Y, r.B-96))
 	from := r.L - 100
 	if !left {
 		from = r.R + 60
@@ -522,7 +566,7 @@ func (a *application) play(e Event, guard bool, target *arm) {
 	pSetTimer.Call(a.host, animTimer, 33, 0)
 }
 func (a *application) finishScene() {
-
+	a.closeReply()
 	a.scene = nil
 	pKillTimer.Call(a.host, animTimer)
 	pShow.Call(a.sprite, swHide)
@@ -546,7 +590,10 @@ func (a *application) animate() {
 		hold = 6.9
 	}
 	if s.event.Kind == "ask" {
-		hold = 10
+		hold = 18
+		if a.replyEdit != 0 && foreground() == a.reply {
+			hold = 60
+		}
 	}
 	if s.event.Kind == "chase" {
 		hold = 0.07
@@ -562,7 +609,7 @@ func (a *application) animate() {
 	bob := int32(0)
 	walking := t < enter || t > enter+hold
 	if t < enter {
-		pos := sceneRoute(routePoint{float64(s.from), float64(s.work.B - 74)}, routePoint{float64(x), float64(y)}, t/enter)
+		pos := sceneRoute(routePoint{float64(s.from), float64(s.work.B - 100)}, routePoint{float64(x), float64(y)}, t/enter)
 		x, y = int32(pos.x), int32(pos.y)
 		bob = int32(math.Abs(math.Sin(t*21)) * 5)
 	} else if t > enter+hold {
@@ -573,7 +620,7 @@ func (a *application) animate() {
 		if s.event.Kind == "peek" {
 			out = s.work.R + 65
 		}
-		pos := sceneRoute(routePoint{float64(x), float64(y)}, routePoint{float64(out), float64(s.work.B - 74)}, (t-enter-hold)/1.05)
+		pos := sceneRoute(routePoint{float64(x), float64(y)}, routePoint{float64(out), float64(s.work.B - 100)}, (t-enter-hold)/1.05)
 		x, y = int32(pos.x), int32(pos.y)
 		bob = int32(math.Abs(math.Sin(t*22)) * 5)
 	}
@@ -581,24 +628,31 @@ func (a *application) animate() {
 		s.arrived = true
 		a.execute(s)
 	}
-	a.showBubble = s.arrived && t < enter+hold && a.currentText != ""
+	answerable := s.arrived && t < enter+hold && s.event.Kind == "ask" && a.m.Question != ""
+	if answerable && a.reply == 0 && a.replyID == "" {
+		a.openReply(s)
+	} else if !answerable && a.reply != 0 {
+		a.closeReply()
+	}
+	a.showBubble = s.arrived && t < enter+hold && a.currentText != "" && a.reply == 0
 	if walking {
 		a.frame = int(t*14) % 4
 	} else {
 		a.frame = 4 + int(t*4)%2
 	}
 	a.hiding = s.event.Kind == "peek" && s.arrived && !walking
-	w := int32(72)
-	h := int32(64)
+	w := int32(105)
+	h := int32(91)
 	if a.showBubble {
 		w = min(416, s.work.w())
-		h = 154
+		h = 184
 	}
 	px := x
 	if a.showBubble {
-		px = max(s.work.L, min(x-16, s.work.R-w))
+		px = max(s.work.L, min(x-20, s.work.R-w))
 	}
-	py := y - h + 52 - bob
+	s.actorX = x - px + 8
+	py := y - h + 83 - bob
 	a.visualWidth = w
 	a.visualHeight = h
 	pPosition.Call(a.sprite, ^uintptr(0), coord(px), coord(py), coord(w), coord(h), noActivate)
@@ -611,7 +665,7 @@ func (a *application) animate() {
 		if s.left {
 			dx = -94
 		}
-		pPosition.Call(a.secondary, ^uintptr(0), coord(x+dx), coord(y-15), 72, 64, noActivate)
+		pPosition.Call(a.secondary, ^uintptr(0), coord(x+dx), coord(y-15), 105, 91, noActivate)
 		if !yes(pVisible, a.secondary) {
 			pShow.Call(a.secondary, swNoActivate)
 		}
@@ -631,7 +685,7 @@ func (a *application) execute(s *scene) {
 	}
 	switch e.Kind {
 	case "ask":
-		a.currentText = e.Text + "  [Answer at the tray icon.]"
+		a.currentText = e.Text
 	case "bean":
 		a.m.Bean = true
 		a.positionBean()

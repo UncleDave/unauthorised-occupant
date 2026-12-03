@@ -1,12 +1,14 @@
 AN UNAUTHORISED OCCUPANT
-Field release 0.2 | Windows 10/11, 64-bit Intel or AMD
+Field release 0.3 | Windows 10/11, 64-bit Intel or AMD
 
 1. Extract the entire ZIP to a normal folder. Run Occupant.exe. No installer,
    admin access, account, API key, or separate runtime is required.
 2. Watch for the little man. If Windows tucks the icon away, click the ^ by
    the taskbar clock. Click the gremlin tray icon to get its menu.
 3. For a first look, after the opening visit ends, choose "Do something now."
-   If offered a question, reopen the tray menu and pick an answer. "Play next
+   Answer a question in the bubble, or use "Show pending question" in the
+   tray if he wanders off. Try "Rehearse: name a department" to type a
+   reply, then click "File reply" or press Enter. "Play next
    promised callback now" skips the wait for the next story beat. Try
    "Rehearse: confiscate an exhibit" to see what happens to the test file;
    "Return all confiscated files" puts it back. Try "Fast rehearsal" for

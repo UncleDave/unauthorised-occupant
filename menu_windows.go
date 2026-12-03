@@ -50,6 +50,7 @@ func (a *application) menu() {
 	if q, ok := questions[a.m.Question]; ok {
 		sep()
 		item(0, q.text, false)
+		item(menuQuestion, "Show pending question", live)
 		for i, s := range q.choices {
 			item(answerBase+i, s, true)
 		}
@@ -70,6 +71,8 @@ func (a *application) menu() {
 	item(menuOpenStash, "Open Stash folder", true)
 	item(menuRecover, "Return all confiscated files", len(items(a.data, "Stash")) > 0)
 	sep()
+	_, named := a.m.Answers["department"]
+	item(menuTryQuestion, "Rehearse: name a department", live && a.m.Question == "" && !named)
 	item(menuTryMemo, "Rehearse: incident report", live)
 	item(menuTryFile, "Rehearse: confiscate an exhibit", live)
 	item(menuTryPR, "Rehearse: close a fictional PR", live)
@@ -88,6 +91,9 @@ func (a *application) menu() {
 	a.inMenu = false
 	if choice >= answerBase && choice < answerBase+3 {
 		if a.m.answer(int(choice)-answerBase, time.Now(), a.rand) {
+			if a.scene != nil && a.scene.event.Kind == "ask" {
+				a.finishScene()
+			}
 			a.persist()
 			pTray.Call(1, uintptr(unsafe.Pointer(a.notify())))
 			if live {
@@ -97,6 +103,16 @@ func (a *application) menu() {
 		return
 	}
 	switch choice {
+	case menuQuestion:
+		if q, ok := questions[a.m.Question]; ok {
+			a.play(Event{Kind: "ask", Text: q.text}, false, nil)
+		}
+	case menuTryQuestion:
+		if _, named := a.m.Answers["department"]; live && a.m.Question == "" && !named && !fullScreen(foreground()) {
+			a.m.Question = "department"
+			a.persist()
+			a.play(Event{Kind: "ask", Text: questions["department"].text}, false, nil)
+		}
 	case menuDisturb:
 		a.disturb(false, false)
 	case menuDeliver:
@@ -210,7 +226,7 @@ func (a *application) alert(s string) {
 }
 
 func (a *application) armWindow(h uintptr, close bool) {
-	if a.busy || a.m.Paused || h == 0 || h == a.host || h == a.memo || h == a.sprite || h == a.bean || h == a.secondary || fullScreen(h) || yes(pZoomed, h) || yes(pIconic, h) {
+	if a.busy || a.m.Paused || h == 0 || h == a.host || h == a.memo || h == a.sprite || h == a.bean || h == a.secondary || h == a.reply || fullScreen(h) || yes(pZoomed, h) || yes(pIconic, h) {
 		a.alert("Focus a normal, non-maximised window first. Full-screen and maximised windows aren't eligible.")
 		return
 	}

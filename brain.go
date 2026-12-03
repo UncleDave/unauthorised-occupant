@@ -40,9 +40,10 @@ var questions = map[string]struct {
 	text    string
 	choices []string
 }{
-	"geese":     {"Would you trust a goose with a minor administrative duty?", []string{"Yes", "No", "Only on probation"}},
-	"livestock": {"Do you have any experience with livestock?", []string{"Extensive", "Some", "Legally, no"}},
-	"colour":    {"Pick a colour for reasons that won't affect you.", []string{"Rust", "Mauve", "Municipal beige"}},
+	"geese":      {"Would you trust a goose with a minor administrative duty?", []string{"Yes", "No", "Only on probation"}},
+	"livestock":  {"Do you have any experience with livestock?", []string{"Extensive", "Some", "Legally, no"}},
+	"department": {"What should my department be called?", nil},
+	"colour":     {"Pick a colour for reasons that won't affect you.", []string{"Rust", "Mauve", "Municipal beige"}},
 }
 var websites = map[string]string{
 	"goose":   "https://en.wikipedia.org/wiki/Goose",
@@ -177,7 +178,7 @@ func (m *Memory) pick(now time.Time, r *rand.Rand, fastForward bool) Event {
 	}
 	if m.Question == "" {
 		var options []string
-		for _, id := range []string{"geese", "livestock", "colour"} {
+		for _, id := range []string{"geese", "livestock", "colour", "department"} {
 			if _, done := m.Answers[id]; !done {
 				options = append(options, id)
 			}
@@ -240,8 +241,26 @@ func (m *Memory) answer(idx int, now time.Time, r *rand.Rand) bool {
 	if !ok || idx < 0 || idx >= len(q.choices) {
 		return false
 	}
+	return m.recordAnswer(q.choices[idx], now, r)
+}
+
+func (m *Memory) answerText(input string, now time.Time, r *rand.Rand) bool {
+	q, ok := questions[m.Question]
+	if !ok || len(q.choices) != 0 {
+		return false
+	}
+	val := strings.TrimSpace(input)
+	if val == "" || len([]rune(val)) > 60 || strings.ContainsAny(val, "\x00\r\n\t") {
+		return false
+	}
+	return m.recordAnswer(val, now, r)
+}
+
+func (m *Memory) recordAnswer(val string, now time.Time, r *rand.Rand) bool {
 	id := m.Question
-	val := q.choices[idx]
+	if m.Answers == nil {
+		m.Answers = make(map[string]string)
+	}
 	m.Answers[id] = val
 	m.Question = ""
 	at := now.Add(callbackDelay(r, m.Rehearsal))
@@ -254,6 +273,9 @@ func (m *Memory) answer(idx int, now time.Time, r *rand.Rand) bool {
 	case "livestock":
 		e = Event{Kind: "horse", Text: "This is the maximum number of horses we can presently account for.", At: at}
 		f = Event{Kind: "memo", Arg: "livestock", Text: "The livestock are no longer in this jurisdiction.", At: after}
+	case "department":
+		e = Event{Kind: "speak", Text: "Your department has been founded in error.", At: at}
+		f = Event{Kind: "memo", Arg: "department", Text: "Your department has been asked to justify its continued existence.", At: after}
 	case "colour":
 		e = Event{Kind: "hat", Text: "I have incorporated your evidence.", Arg: val, At: at}
 		f = Event{Kind: "memo", Arg: "planning", Text: "Planning permission has been granted retroactively. Your objections were received before the objection existed.", At: after}
@@ -275,6 +297,8 @@ func (m *Memory) document(e Event) (string, string) {
 		return "AVIAN_RULING.txt", fmt.Sprintf("DEPARTMENT OF AVIAN AFFAIRS\r\nCASE: A-004\r\n\r\nQuestion of record: %s\r\nYour answer: %s\r\n\r\nRULING: No goose may act in an administrative capacity, except during lunch. Your application is refused. You were not meant to apply.\r\n", questions["geese"].text, m.Answers["geese"])
 	case "livestock":
 		return "LIVESTOCK_FINAL_FINAL.txt", fmt.Sprintf("RECORD OF TEMPORARY RUMINANTS\r\n\r\nOwner's declared experience with livestock: %s\r\nWitness statement on file: you were in Hamburg.\r\n\r\nDo not reopen this file with the door unlocked.\r\n", m.Answers["livestock"])
+	case "department":
+		return "DEPARTMENT_CHARTER.txt", fmt.Sprintf("DEPARTMENT CHARTER\r\n\r\nName entered into the minutes: %s\r\nStaff: one.\r\nDuties: disputed.\r\nThe department has been dissolved for conducting official business.\r\n", m.Answers["department"])
 	case "planning":
 		return "PLANNING_NOTICE.txt", fmt.Sprintf("REVISED PLANNING NOTICE\r\n\r\nThe hat is %s. Objections must be filed both before and after the notice exists.\r\n", m.Answers["colour"])
 	default:

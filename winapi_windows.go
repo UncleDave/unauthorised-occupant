@@ -18,6 +18,7 @@ func wide(s string) *uint16                                   { p, _ := syscall.
 func win(lib *syscall.LazyDLL, name string) *syscall.LazyProc { return lib.NewProc(name) }
 
 var (
+	pTextLength   = win(user32, "GetWindowTextLengthW")
 	pDef          = win(user32, "DefWindowProcW")
 	pCreate       = win(user32, "CreateWindowExW")
 	pDestroy      = win(user32, "DestroyWindow")

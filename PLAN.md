@@ -24,14 +24,22 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] Local action register and recovery hints are available from the tray, with a bounded history.
 - [x] Disposable file bait is supported. GitHub is off by default and the optional flow requires confirmation for one exact disposable personal draft. Mock tests check rehearsal isolation and target revalidation; no real draft was touched.
 
+## v0.3: first Windows feedback
+
+- [x] Make the desktop gremlin larger and use a high-contrast face for the tray icon.
+- [x] Alternate ordinary stopping spots across the monitor without losing window-specific approaches.
+- [x] Put native answer buttons directly in question bubbles; add a short typed answer with a delayed local payoff and keep the tray fallback.
+- [ ] Verify the new size, stopping spots, reply controls, and focus behavior on Windows.
+
 ## Windows test status
 
 The first v0.2 launch was blocked by Defender's executable reputation rule
 (ASR event 1121), before any desktop checks ran. The release binary was
 reproduced from source byte for byte, but that is not a security clearance.
 Keep the rule in place and resume the [Windows acceptance pass](WINDOWS-SMOKE.md)
-in an authorized test environment. Compatibility with the original PC remains
-unverified.
+in an authorized test environment. The owner later got v0.2 running and
+reported its size and movement; the full checklist and v0.3 still need a
+Windows run.
 
 ## Done when
 

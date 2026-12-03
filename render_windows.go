@@ -100,20 +100,13 @@ func (a *application) paintBean(dc uintptr) {
 }
 func (a *application) paintCreature(dc uintptr, b rect, impostor bool) {
 	h := b.h()
-	x := int32(11)
-	y := h - 55
-	if a.hiding && !impostor {
-		x = 36
+	x := int32(8)
+	y := h - 81
+	if a.scene != nil && !impostor {
+		x = a.scene.actorX
 	}
 	if a.showBubble && !impostor {
-		var offset int32 = 18
-		if a.scene != nil {
-			offset = max(12, min(110, a.scene.target.X-(a.scene.work.R-b.w())+15))
-			if a.scene.target.X < a.scene.work.R-b.w()+15 {
-				offset = 14
-			}
-		}
-		x = offset
+		x = max(8, min(x, b.R-79))
 		rounded(dc, rect{9, 9, b.R - 2, 96}, rgb(25, 21, 31), 15)
 		rounded(dc, rect{5, 4, b.R - 7, 91}, rgb(30, 27, 36), 15)
 		rounded(dc, rect{7, 6, b.R - 9, 89}, rgb(255, 244, 215), 13)
@@ -127,9 +120,9 @@ func (a *application) paintCreature(dc uintptr, b rect, impostor bool) {
 	}
 	shadow := rgb(36, 31, 37)
 	if a.hiding && !impostor {
-		x = 42
+		x = 29
 	}
-	rounded(dc, rect{x + 5, y + 46, x + 38, y + 51}, shadow, 5)
+	rounded(dc, rect{x + 7, y + 71, x + 61, y + 78}, shadow, 5)
 	flip := false
 	if a.scene != nil {
 		flip = !a.scene.left && !a.scene.arrived || a.scene.arrived && !a.showBubble && !a.scene.left
@@ -175,7 +168,7 @@ func (a *application) paintCreature(dc uintptr, b rect, impostor bool) {
 			if flip {
 				ix = 12 - ix
 			}
-			px, py := x+int32(ix*3), y+int32(yy*3)
+			px, py := x+int32(ix*5), y+int32(yy*5)
 			if yy >= 12 && a.frame < 4 {
 				extra := int32(a.frame%3)*2 - 2
 				if ix < 6 {
@@ -184,22 +177,22 @@ func (a *application) paintCreature(dc uintptr, b rect, impostor bool) {
 					px += extra
 				}
 			}
-			fill(dc, rect{px, py, px + 3, py + 3}, c)
+			fill(dc, rect{px, py, px + 5, py + 5}, c)
 		}
 	}
 	if a.scene == nil {
 		return
 	}
 	if a.style == "file" && a.scene.arrived && !impostor {
-		fill(dc, rect{x + 32, y + 26, x + 53, y + 44}, rgb(47, 30, 39))
-		fill(dc, rect{x + 34, y + 28, x + 51, y + 42}, rgb(246, 219, 168))
-		fill(dc, rect{x + 37, y + 32, x + 46, y + 34}, rgb(119, 74, 58))
-		fill(dc, rect{x + 37, y + 36, x + 44, y + 38}, rgb(119, 74, 58))
+		fill(dc, rect{x + 53, y + 43, x + 86, y + 70}, rgb(47, 30, 39))
+		fill(dc, rect{x + 55, y + 45, x + 84, y + 68}, rgb(246, 219, 168))
+		fill(dc, rect{x + 59, y + 51, x + 79, y + 53}, rgb(119, 74, 58))
+		fill(dc, rect{x + 59, y + 57, x + 76, y + 59}, rgb(119, 74, 58))
 	}
 	if a.style == "measure" && a.scene.arrived && !impostor {
-		fill(dc, rect{x + 31, y + 27, x + 64, y + 32}, rgb(213, 150, 55))
-		for i := x + 33; i < x+63; i += 4 {
-			fill(dc, rect{i, y + 27, i + 1, y + 30}, rgb(48, 34, 43))
+		fill(dc, rect{x + 48, y + 43, x + 87, y + 50}, rgb(213, 150, 55))
+		for i := x + 51; i < x+86; i += 4 {
+			fill(dc, rect{i, y + 43, i + 1, y + 48}, rgb(48, 34, 43))
 		}
 	}
 }
