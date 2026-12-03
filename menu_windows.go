@@ -60,9 +60,11 @@ func (a *application) menu() {
 	item(menuArmClose, "Allow one close of the active window…", !a.m.Paused)
 	item(menuCancelArm, "Disarm other windows", a.armed != nil || (a.scene != nil && a.scene.targetArm != nil && !a.scene.arrived))
 	item(menuUndo, "Undo last nudge", a.undo != nil)
-	if !a.m.Browser || !a.m.Office {
-		item(menuEverydayPranks, "Enable all everyday pranks", true)
+	if !a.m.Browser || !a.m.Office || !a.m.SurpriseNudges || !a.m.SurpriseCloses {
+		item(menuEverydayPranks, "Enable all pranks (including window closes)", true)
 	}
+	item(menuSurpriseNudges, toggle(a.m.SurpriseNudges, "Disable surprise window nudges", "Enable surprise window nudges"), true)
+	item(menuSurpriseCloses, toggle(a.m.SurpriseCloses, "Disable surprise window closes", "Enable surprise window closes"), true)
 	item(menuBrowser, toggle(a.m.Browser, "Disable surprise browser tabs", "Enable surprise browser tabs"), true)
 	item(menuOffice, toggle(a.m.Office, "Disable spontaneous office windows", "Enable spontaneous office windows"), true)
 	sep()
@@ -131,6 +133,12 @@ func (a *application) menu() {
 		a.persist()
 	case menuEverydayPranks:
 		a.m.enableEverydayPranks()
+		a.persist()
+	case menuSurpriseNudges:
+		a.m.SurpriseNudges = !a.m.SurpriseNudges
+		a.persist()
+	case menuSurpriseCloses:
+		a.m.SurpriseCloses = !a.m.SurpriseCloses
 		a.persist()
 	case menuBrowser:
 		a.m.Browser = !a.m.Browser

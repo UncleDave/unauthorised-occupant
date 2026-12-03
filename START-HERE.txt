@@ -28,7 +28,16 @@ sooner. In-progress plots and stories survive a restart and can take days.
 
 WINDOWS, FILES AND THE INTERNET
 
-- With a non-maximised, saved, disposable window active, use Ctrl+Shift+F11
+- Surprise nudges can slide the active eligible window a little, without
+  resizing it or moving it to another monitor. "Undo last nudge" works if
+  the window hasn't moved again. Maximised windows aren't nudged.
+- A surprise close sends a normal title-bar Close request to the active
+  eligible window, including maximised windows with Close available. It
+  can happen while you work. Full-screen windows and dialogs are skipped.
+  Some apps do not prompt or offer undo. Use "Disable surprise window closes"
+  in the tray before doing anything you wouldn't want interrupted.
+- To try a nudge on purpose, with a saved, non-maximised disposable window
+  active, use Ctrl+Shift+F11
   to allow one nudge, if that shortcut is available. You can also use the
   tray. It picks a time in the next few minutes (seconds in rehearsal),
   touches only the selected window, and only while it's active. A changed
@@ -43,11 +52,12 @@ WINDOWS, FILES AND THE INTERNET
   Stash. Start with the generated exhibit. Put COPIES of expendable files
   in Bait if you want to donate more evidence. Originals elsewhere aren't
   touched. Restoration never overwrites an existing file.
-- Surprise browser tabs and spontaneous office windows are on in fresh
-  profiles. Existing profiles keep their settings. Choose "Enable all
-  everyday pranks" in the tray to turn both on without resetting any stories.
-  Either can be switched off individually. Browser pranks can only open
-  fixed public Wikipedia pages, with no typing, submissions or purchases.
+- Surprise tabs, office windows, nudges and closes are on in fresh profiles.
+  Existing profiles keep their settings; newly added window switches start
+  off on upgrade. Choose "Enable all pranks (including window closes)" in the
+  tray to turn those four on without resetting any stories. Each has a
+  separate switch. Browser pranks can only open fixed public Wikipedia
+  pages, with no typing, submissions or purchases.
 - The pull-request office is fictional in a normal launch. An optional live
   GitHub prank requires deliberate setup and your confirmation for one
   exact disposable personal draft. Read Source\DEVELOPMENT.md first.

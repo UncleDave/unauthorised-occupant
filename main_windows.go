@@ -43,6 +43,8 @@ const (
 	menuCancelArm
 	menuUndo
 	menuEverydayPranks
+	menuSurpriseNudges
+	menuSurpriseCloses
 	menuBrowser
 	menuOffice
 	menuLatest
@@ -91,6 +93,7 @@ type scene struct {
 	arrived   bool
 	guard     bool
 	targetArm *arm
+	nudgeFrom rect
 }
 
 type application struct {
@@ -502,6 +505,10 @@ func (a *application) disturb(skip, automatic bool) {
 			return
 		}
 	}
+	if e.Kind == "surpriseNudge" || e.Kind == "surpriseClose" {
+		a.playSurpriseWindow(e, automatic)
+		return
+	}
 	a.play(e, automatic, nil)
 }
 
@@ -614,6 +621,11 @@ func (a *application) animate() {
 		return
 	}
 	if a.m.Paused || fullScreen(foreground()) {
+		a.finishScene()
+		return
+	}
+	if !s.arrived && (s.event.Kind == "surpriseNudge" || s.event.Kind == "surpriseClose") &&
+		(s.targetArm == nil || foreground() != s.targetArm.H) {
 		a.finishScene()
 		return
 	}
@@ -735,6 +747,8 @@ func (a *application) execute(s *scene) {
 		}
 	case "github-close":
 		a.runGitHubBait()
+	case "surpriseNudge", "surpriseClose":
+		a.applySurpriseWindow(s)
 	case "nudge", "close":
 		a.applyArm(s.targetArm)
 	case "browser":

@@ -37,11 +37,12 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] Give the bean a larger, brighter outline and keep it inset from the taskbar on the active monitor.
 - [ ] Verify on the owner's mixed display setup that the bean remains legible and native replies remain readable and clickable.
 
-## v0.5: everyday pranks on by default
+## v0.5: shenanigans on by default
 
-- [x] Fresh profiles enable surprise tabs to fixed public pages and spontaneous office windows. Existing profiles retain their settings.
-- [x] Enable both on an existing profile in one tray action. Opt-outs, emergency pause, quiet timing, and per-target consent for other apps and real PRs are unchanged.
-- [ ] Verify the preset and individual opt-outs on Windows.
+- [x] Fresh profiles enable surprise tabs, office windows, window nudges, and normal Close requests. Existing profiles retain settings and can enable all four from the tray.
+- [x] A surprise nudge stays on the same display and is undoable until the window moves again. Surprise closes can include eligible maximised windows and may happen while the owner is active. Full-screen, minimized, and dialog windows are excluded; no force-quit.
+- [x] Close, nudge, browser, and office pranks can each be disabled. The pause, rare-prank cooldown, Bait-only file moves, and per-target consent for real GitHub PRs remain.
+- [ ] Verify the preset, opt-outs, Safe Close behavior, and Undo on Windows using a disposable window.
 
 ## Windows test status
 

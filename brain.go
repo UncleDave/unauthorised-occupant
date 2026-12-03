@@ -33,7 +33,7 @@ type Memory struct {
 	Recent                                   []string
 	LastAction, LastName                     string
 	Case, Horses, Chapter                    int
-	PRClosed                                 bool
+	PRClosed, SurpriseNudges, SurpriseCloses bool
 }
 
 var questions = map[string]struct {
@@ -72,6 +72,8 @@ var quiet = []Event{
 	{"peek", "", "", time.Time{}},
 }
 var loud = []Event{
+	{Kind: "surpriseClose", Text: "This window has been deemed surplus."},
+	{Kind: "surpriseNudge", Text: "Your window was one bureaucratic unit out of alignment."},
 	{Kind: "memo", Text: "I have concluded the inquiry. The inquiry has not concluded me.", Arg: "incident"},
 	{Kind: "horse", Text: "A correction has been made to the horse register."},
 	{Kind: "novel", Text: "The literary estate has elected to proceed without your input."},
@@ -91,7 +93,7 @@ func newMemory() Memory {
 
 // Updating an existing profile is explicit; loading it preserves both toggles.
 func (m *Memory) enableEverydayPranks() {
-	m.Browser, m.Office = true, true
+	m.Browser, m.Office, m.SurpriseNudges, m.SurpriseCloses = true, true, true, true
 }
 
 func loadMemory(dir string) (Memory, error) {
@@ -206,7 +208,7 @@ func (m *Memory) pick(now time.Time, r *rand.Rand, fastForward bool) Event {
 	// Loudness is independent of frequency. Even rehearsals retain quiet beats.
 	if now.Sub(m.LastBig) > cooldown(m.Rehearsal) && r.Intn(9) == 0 {
 		e := loud[r.Intn(len(loud))]
-		if (e.Kind != "browser" || m.Browser) && (e.Kind != "pr" || !m.PRClosed) {
+		if (e.Kind != "browser" || m.Browser) && (e.Kind != "pr" || !m.PRClosed) && (e.Kind != "surpriseNudge" || m.SurpriseNudges) && (e.Kind != "surpriseClose" || m.SurpriseCloses) {
 			m.LastBig = now
 			return e
 		}

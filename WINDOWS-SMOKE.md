@@ -22,14 +22,21 @@ disposable data. Keep GitHub off and leave credentials out of the offline pass.
 A pass there verifies behavior in that environment, not compatibility with the
 original PC's policy.
 
-## v0.5 everyday defaults pass
+## v0.5 defaults and window behavior
 
-- [ ] For a fresh test profile, check that the tray offers to disable surprise
-      browser tabs and spontaneous office windows. On an existing profile,
-      confirm that disabled settings are preserved on upgrade.
-- [ ] Turn both off, select **Enable all everyday pranks**, and verify both
-      switches return to on. Confirm the choice survives restart without
-      changing pause, rehearsal, or any pending question.
+- [ ] In a fresh test profile, confirm browser, office, nudges, and closes are
+      on. On upgrade, verify saved browser/office settings are preserved and
+      both new window switches are off. Disable surprise window moves and
+      closes for the main offline acceptance pass.
+- [ ] In a disposable session, turn all four off and use **Enable all pranks
+      (including window closes)**. Verify the four switches survive restart
+      without changing pause, rehearsal, or any pending question.
+- [ ] In a disposable session with no valuable work, use fast rehearsal and
+      leave a saved test window in the foreground. Listen for a surprise
+      nudge or normal Close. Check the tray log, Undo behavior, skip on focus
+      change, and that eligible maximised windows can close but are not
+      nudged. Full-screen apps and dialogs are excluded. Test closes separately
+      from nudges so one cannot interrupt the other.
 
 ## v0.4 mixed-display pass
 

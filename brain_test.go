@@ -217,13 +217,13 @@ func TestTurningOffBrowserSuppressesSpontaneousTabs(t *testing.T) {
 
 func TestFreshProfileSchedulesOnlyAllowlistedBrowserPranks(t *testing.T) {
 	m := newMemory()
-	if !m.Browser || !m.Office || m.Rehearsal || m.Paused {
+	if !m.Browser || !m.Office || !m.SurpriseNudges || !m.SurpriseCloses || m.Rehearsal || m.Paused {
 		t.Fatalf("unexpected defaults: %+v", m)
 	}
 	m.Question = "geese"
 	r := rng()
 	base := time.Now()
-	seen := 0
+	seen := map[string]int{}
 	for i := 0; i < 500; i++ {
 		event := m.pick(base.Add(time.Duration(i)*7*time.Hour), r, false)
 		switch event.Kind {
@@ -231,20 +231,24 @@ func TestFreshProfileSchedulesOnlyAllowlistedBrowserPranks(t *testing.T) {
 			if _, ok := websites[event.Arg]; !ok {
 				t.Fatalf("unknown website key: %s", event.Arg)
 			}
-			seen++
+			seen["browser"]++
+		case "surpriseNudge", "surpriseClose":
+			seen[event.Kind]++
 		case "github-close", "nudge", "close":
 			t.Fatalf("target-specific action scheduled without enrollment: %s", event.Kind)
 		}
 	}
-	if seen == 0 {
-		t.Fatal("enabled browser event never scheduled")
+	for _, k := range []string{"browser", "surpriseNudge", "surpriseClose"} {
+		if seen[k] == 0 {
+			t.Fatalf("enabled event never scheduled: %s", k)
+		}
 	}
 }
 
 func TestExistingProfilePreservesSettingsUntilPresetChosen(t *testing.T) {
 	dir := t.TempDir()
 	m := newMemory()
-	m.Browser, m.Office, m.Paused = false, false, true
+	m.Browser, m.Office, m.SurpriseNudges, m.SurpriseCloses, m.Paused = false, false, false, false, true
 	m.Horses = 11
 	m.Answers["department"] = "Misplaced Furniture"
 	if err := saveMemory(dir, m); err != nil {
@@ -254,12 +258,26 @@ func TestExistingProfilePreservesSettingsUntilPresetChosen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.Browser || m.Office {
+	if m.Browser || m.Office || m.SurpriseNudges || m.SurpriseCloses {
 		t.Fatal("upgrade enabled a disabled prank")
 	}
 	m.enableEverydayPranks()
-	if !m.Browser || !m.Office || !m.Paused || m.Rehearsal ||
+	if !m.Browser || !m.Office || !m.SurpriseNudges || !m.SurpriseCloses || !m.Paused || m.Rehearsal ||
 		m.Horses != 11 || m.Answers["department"] != "Misplaced Furniture" {
-		t.Fatalf("preset changed something other than the two toggles: %+v", m)
+		t.Fatalf("preset changed something other than the prank toggles: %+v", m)
+	}
+}
+
+func TestTurningOffSurpriseWindowPranksSuppressesScheduling(t *testing.T) {
+	m := newMemory()
+	m.Question = "geese"
+	m.SurpriseNudges, m.SurpriseCloses = false, false
+	r := rng()
+	base := time.Now()
+	for i := 0; i < 500; i++ {
+		switch m.pick(base.Add(time.Duration(i)*7*time.Hour), r, false).Kind {
+		case "surpriseClose", "surpriseNudge":
+			t.Fatal("disabled surprise window prank was scheduled")
+		}
 	}
 }
