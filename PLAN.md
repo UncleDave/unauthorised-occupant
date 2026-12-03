@@ -37,6 +37,12 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] Give the bean a larger, brighter outline and keep it inset from the taskbar on the active monitor.
 - [ ] Verify on the owner's mixed display setup that the bean remains legible and native replies remain readable and clickable.
 
+## v0.5: everyday pranks on by default
+
+- [x] Fresh profiles enable surprise tabs to fixed public pages and spontaneous office windows. Existing profiles retain their settings.
+- [x] Enable both on an existing profile in one tray action. Opt-outs, emergency pause, quiet timing, and per-target consent for other apps and real PRs are unchanged.
+- [ ] Verify the preset and individual opt-outs on Windows.
+
 ## Windows test status
 
 The first v0.2 launch was blocked by Defender's executable reputation rule
@@ -44,8 +50,7 @@ The first v0.2 launch was blocked by Defender's executable reputation rule
 reproduced from source byte for byte, but that is not a security clearance.
 Keep the rule in place and resume the [Windows acceptance pass](WINDOWS-SMOKE.md)
 in an authorized test environment. The owner later got v0.2 running and
-reported its size and movement; the full checklist and v0.3 still need a
-Windows run.
+reported its size and movement; the full checklist still needs a Windows run on the current release.
 
 ## Done when
 

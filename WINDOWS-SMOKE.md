@@ -22,6 +22,15 @@ disposable data. Keep GitHub off and leave credentials out of the offline pass.
 A pass there verifies behavior in that environment, not compatibility with the
 original PC's policy.
 
+## v0.5 everyday defaults pass
+
+- [ ] For a fresh test profile, check that the tray offers to disable surprise
+      browser tabs and spontaneous office windows. On an existing profile,
+      confirm that disabled settings are preserved on upgrade.
+- [ ] Turn both off, select **Enable all everyday pranks**, and verify both
+      switches return to on. Confirm the choice survives restart without
+      changing pause, rehearsal, or any pending question.
+
 ## v0.4 mixed-display pass
 
 - [ ] On displays set to different Windows scaling percentages, focus a window
@@ -67,8 +76,9 @@ original PC's policy.
       any still-armed window is disarmed, and resuming does not rearm it. Leave
       the app focused on a fullscreen window for a rehearsal interval; it
       should defer the visit.
-- [ ] With browser stunts disabled, confirm that no surprise tab opens. Enable
-      the setting, rehearse a website, then turn the setting off again.
+- [ ] Explicitly disable the browser setting for the offline pass. Check that
+      website rehearsal is unavailable. To verify the browser prank separately,
+      enable the setting and rehearse a fixed public page, then turn it off.
 - [ ] Rehearse a fictional PR without a token. Confirm it writes local
       paperwork and opens no GitHub tab. No live PR is needed for this pass.
 

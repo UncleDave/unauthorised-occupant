@@ -202,14 +202,64 @@ func TestOfficeNeverOverwrites(t *testing.T) {
 		t.Fatal("original changed")
 	}
 }
-func TestBrowserOffByDefault(t *testing.T) {
+func TestTurningOffBrowserSuppressesSpontaneousTabs(t *testing.T) {
 	m := newMemory()
+	m.Browser = false
 	m.Question = "geese"
 	r := rng()
 	base := time.Now()
 	for i := 0; i < 500; i++ {
 		if m.pick(base.Add(time.Duration(i)*7*time.Hour), r, false).Kind == "browser" {
-			t.Fatal("browser event without opt in")
+			t.Fatal("browser event after turning surprise tabs off")
 		}
+	}
+}
+
+func TestFreshProfileSchedulesOnlyAllowlistedBrowserPranks(t *testing.T) {
+	m := newMemory()
+	if !m.Browser || !m.Office || m.Rehearsal || m.Paused {
+		t.Fatalf("unexpected defaults: %+v", m)
+	}
+	m.Question = "geese"
+	r := rng()
+	base := time.Now()
+	seen := 0
+	for i := 0; i < 500; i++ {
+		event := m.pick(base.Add(time.Duration(i)*7*time.Hour), r, false)
+		switch event.Kind {
+		case "browser":
+			if _, ok := websites[event.Arg]; !ok {
+				t.Fatalf("unknown website key: %s", event.Arg)
+			}
+			seen++
+		case "github-close", "nudge", "close":
+			t.Fatalf("target-specific action scheduled without enrollment: %s", event.Kind)
+		}
+	}
+	if seen == 0 {
+		t.Fatal("enabled browser event never scheduled")
+	}
+}
+
+func TestExistingProfilePreservesSettingsUntilPresetChosen(t *testing.T) {
+	dir := t.TempDir()
+	m := newMemory()
+	m.Browser, m.Office, m.Paused = false, false, true
+	m.Horses = 11
+	m.Answers["department"] = "Misplaced Furniture"
+	if err := saveMemory(dir, m); err != nil {
+		t.Fatal(err)
+	}
+	m, err := loadMemory(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Browser || m.Office {
+		t.Fatal("upgrade enabled a disabled prank")
+	}
+	m.enableEverydayPranks()
+	if !m.Browser || !m.Office || !m.Paused || m.Rehearsal ||
+		m.Horses != 11 || m.Answers["department"] != "Misplaced Furniture" {
+		t.Fatalf("preset changed something other than the two toggles: %+v", m)
 	}
 }

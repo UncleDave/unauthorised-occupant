@@ -60,6 +60,9 @@ func (a *application) menu() {
 	item(menuArmClose, "Allow one close of the active window…", !a.m.Paused)
 	item(menuCancelArm, "Disarm other windows", a.armed != nil || (a.scene != nil && a.scene.targetArm != nil && !a.scene.arrived))
 	item(menuUndo, "Undo last nudge", a.undo != nil)
+	if !a.m.Browser || !a.m.Office {
+		item(menuEverydayPranks, "Enable all everyday pranks", true)
+	}
 	item(menuBrowser, toggle(a.m.Browser, "Disable surprise browser tabs", "Enable surprise browser tabs"), true)
 	item(menuOffice, toggle(a.m.Office, "Disable spontaneous office windows", "Enable spontaneous office windows"), true)
 	sep()
@@ -125,6 +128,9 @@ func (a *application) menu() {
 			a.cancelGitHub()
 		}
 		a.m.Next = time.Now().Add(interval(a.rand, a.m.Rehearsal))
+		a.persist()
+	case menuEverydayPranks:
+		a.m.enableEverydayPranks()
 		a.persist()
 	case menuBrowser:
 		a.m.Browser = !a.m.Browser

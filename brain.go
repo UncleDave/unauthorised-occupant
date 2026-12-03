@@ -84,7 +84,14 @@ var loud = []Event{
 }
 
 func newMemory() Memory {
-	return Memory{Version: 1, Answers: map[string]string{}, Horses: 17, Office: true}
+	m := Memory{Version: 1, Answers: map[string]string{}, Horses: 17}
+	m.enableEverydayPranks()
+	return m
+}
+
+// Updating an existing profile is explicit; loading it preserves both toggles.
+func (m *Memory) enableEverydayPranks() {
+	m.Browser, m.Office = true, true
 }
 
 func loadMemory(dir string) (Memory, error) {

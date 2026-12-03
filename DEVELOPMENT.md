@@ -55,7 +55,7 @@ the environment variable and restart the app to return to the offline brain.
 
 - Automated tests: scheduler, persistent callback timing and answer memory,
   corrupt-state recovery, file confiscation and restoration collisions,
-  path escapes, non-overwriting documents, default browser opt-in, and strict
+  path escapes, non-overwriting documents, prank defaults and browser opt-out, and strict
   limits on model-generated plans.
 - The x86-64 build cross-compiles on Linux. No live Windows desktop was
   available for this release. Tray icon placement, rendering, global hotkey

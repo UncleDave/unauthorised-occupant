@@ -1,5 +1,5 @@
 AN UNAUTHORISED OCCUPANT
-Field release 0.4 | Windows 10/11, 64-bit Intel or AMD
+Field release 0.5 | Windows 10/11, 64-bit Intel or AMD
 
 1. Extract the entire ZIP to a normal folder. Run Occupant.exe. No installer,
    admin access, account, API key, or separate runtime is required.
@@ -43,9 +43,11 @@ WINDOWS, FILES AND THE INTERNET
   Stash. Start with the generated exhibit. Put COPIES of expendable files
   in Bait if you want to donate more evidence. Originals elsewhere aren't
   touched. Restoration never overwrites an existing file.
-- Browser pranks are off by default. When on, only a handful of fixed public
-  pages are eligible. Nothing is typed into, submitted to, or bought from
-  those sites.
+- Surprise browser tabs and spontaneous office windows are on in fresh
+  profiles. Existing profiles keep their settings. Choose "Enable all
+  everyday pranks" in the tray to turn both on without resetting any stories.
+  Either can be switched off individually. Browser pranks can only open
+  fixed public Wikipedia pages, with no typing, submissions or purchases.
 - The pull-request office is fictional in a normal launch. An optional live
   GitHub prank requires deliberate setup and your confirmation for one
   exact disposable personal draft. Read Source\DEVELOPMENT.md first.

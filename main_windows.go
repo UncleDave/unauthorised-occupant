@@ -42,6 +42,7 @@ const (
 	menuArmClose
 	menuCancelArm
 	menuUndo
+	menuEverydayPranks
 	menuBrowser
 	menuOffice
 	menuLatest
