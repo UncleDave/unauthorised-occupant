@@ -1,5 +1,5 @@
 AN UNAUTHORISED OCCUPANT
-Field release 0.5 | Windows 10/11, 64-bit Intel or AMD
+Field release 0.6 | Windows 10/11, 64-bit Intel or AMD
 
 1. Extract the entire ZIP to a normal folder. Run Occupant.exe. No installer,
    admin access, account, API key, or separate runtime is required.
@@ -8,7 +8,8 @@ Field release 0.5 | Windows 10/11, 64-bit Intel or AMD
 3. For a first look, after the opening visit ends, choose "Do something now."
    Answer a question in the bubble, or use "Show pending question" in the
    tray if he wanders off. Try "Rehearse: name a department" to type a
-   reply, then click "File reply" or press Enter. "Play next
+   reply, then click "File reply" or press Enter. After an answer, he keeps
+   the paperwork and walks out instead of disappearing. "Play next
    promised callback now" skips the wait for the next story beat. Try
    "Rehearse: confiscate an exhibit" to see what happens to the test file;
    "Return all confiscated files" puts it back. Try "Fast rehearsal" for
@@ -28,6 +29,9 @@ sooner. In-progress plots and stories survive a restart and can take days.
 
 WINDOWS, FILES AND THE INTERNET
 
+- Focus an ordinary window and choose "Rehearse: measure the active window"
+  to watch him clip a tape to the edge, pace across, and reel it in. The
+  tape is a click-through overlay; it does not move or resize that window.
 - Surprise nudges can slide the active eligible window a little, without
   resizing it or moving it to another monitor. "Undo last nudge" works if
   the window hasn't moved again. Maximised windows aren't nudged.

@@ -78,6 +78,7 @@ func (a *application) menu() {
 	sep()
 	_, named := a.m.Answers["department"]
 	item(menuTryQuestion, "Rehearse: name a department", live && a.m.Question == "" && !named)
+	item(menuTryMeasure, "Rehearse: measure the active window", live)
 	item(menuTryMemo, "Rehearse: incident report", live)
 	item(menuTryFile, "Rehearse: confiscate an exhibit", live)
 	item(menuTryPR, "Rehearse: close a fictional PR", live)
@@ -96,11 +97,7 @@ func (a *application) menu() {
 	a.inMenu = false
 	if choice >= answerBase && choice < answerBase+3 {
 		if a.m.answer(int(choice)-answerBase, time.Now(), a.rand) {
-			if a.scene != nil && a.scene.event.Kind == "ask" {
-				a.finishScene()
-			}
-			a.persist()
-			pTray.Call(1, uintptr(unsafe.Pointer(a.notify())))
+			a.replySaved()
 			if live {
 				a.play(Event{Kind: "speak", Text: "I have recorded your statement."}, false, nil)
 			}
@@ -111,6 +108,10 @@ func (a *application) menu() {
 	case menuQuestion:
 		if q, ok := questions[a.m.Question]; ok {
 			a.play(Event{Kind: "ask", Text: q.text}, false, nil)
+		}
+	case menuTryMeasure:
+		if live {
+			a.play(Event{Kind: "measure", Text: "The width remains under investigation."}, false, nil)
 		}
 	case menuTryQuestion:
 		if _, named := a.m.Answers["department"]; live && a.m.Question == "" && !named && !fullScreen(a.desktopForeground()) {

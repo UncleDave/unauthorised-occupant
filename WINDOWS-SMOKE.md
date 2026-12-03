@@ -22,6 +22,17 @@ disposable data. Keep GitHub off and leave credentials out of the offline pass.
 A pass there verifies behavior in that environment, not compatibility with the
 original PC's policy.
 
+## v0.6 scene pass
+
+- [ ] Answer a choice in the bubble, then a short typed question. The answer
+      controls should disappear, but the resident should briefly acknowledge
+      the reply and then scuttle off in one continuous scene. Repeat with a
+      tray choice during the entrance. Check that pause still stops immediately.
+- [ ] Focus a wide, ordinary test window and choose **Rehearse: measure the
+      active window**. Verify that the hook stays at the first edge, the
+      tape extends as he walks to the other edge, and retracts before he
+      leaves. Confirm nothing about the window changes and repeat at high DPI.
+
 ## v0.5 defaults and window behavior
 
 - [ ] In a fresh test profile, confirm browser, office, nudges, and closes are

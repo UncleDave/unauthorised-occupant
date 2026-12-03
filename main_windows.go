@@ -58,6 +58,7 @@ const (
 	menuTryPR
 	menuTryWebsite
 	menuTryQuestion
+	menuTryMeasure
 	menuActionLog
 	menuGitHubArm
 	menuGitHubDisarm
@@ -82,18 +83,22 @@ type moved struct {
 	Before, After rect
 }
 type scene struct {
-	event     Event
-	started   time.Time
-	work      rect
-	scale     uiScale
-	actorX    int32
-	left      bool
-	target    point
-	from      int32
-	arrived   bool
-	guard     bool
-	targetArm *arm
-	nudgeFrom rect
+	event                    Event
+	started                  time.Time
+	work                     rect
+	scale                    uiScale
+	actorX                   int32
+	left                     bool
+	target                   point
+	from                     int32
+	arrived                  bool
+	guard                    bool
+	targetArm                *arm
+	nudgeFrom                rect
+	answeredAt               time.Time
+	tape                     *tapeWalk
+	tapeAnchor               int32
+	tapeVisible, bubbleBelow bool
 }
 
 type application struct {
@@ -574,10 +579,13 @@ func (a *application) play(e Event, guard bool, target *arm) {
 		end.X = r.R - d(76)
 		left = false
 	}
+	var tape *tapeWalk
 	if e.Kind == "measure" {
-		if b, ok := winRect(fg); ok {
-			end.X = b.L + b.w()/2
-			end.Y = b.T + d(26)
+		if b, ok := winRect(fg); ok && fg != 0 && yes(pVisible, fg) {
+			if walk, ok := makeTapeWalk(b.L, b.R, r.L, r.R, scale); ok {
+				end = point{walk.start, max(r.T+d(4), min(b.T-d(31), r.B-d(95)))}
+				tape, left = &walk, true
+			}
 		}
 	}
 	if target != nil {
@@ -591,13 +599,15 @@ func (a *application) play(e Event, guard bool, target *arm) {
 			end = point{b.R - d(43), b.T + d(29)}
 		}
 	}
-	end.X = max(r.L+d(8), min(end.X, r.R-d(102)))
-	end.Y = max(r.T+min(d(160), r.h()/2), min(end.Y, r.B-d(96)))
+	if tape == nil {
+		end.X = max(r.L+d(8), min(end.X, r.R-d(102)))
+		end.Y = max(r.T+min(d(160), r.h()/2), min(end.Y, r.B-d(96)))
+	}
 	from := r.L - d(110)
 	if !left {
 		from = r.R + d(60)
 	}
-	a.scene = &scene{event: e, started: time.Now(), work: r, scale: scale, left: left, target: end, from: from, guard: guard, targetArm: target}
+	a.scene = &scene{event: e, started: time.Now(), work: r, scale: scale, left: left, target: end, from: from, guard: guard, targetArm: target, tape: tape}
 	a.showBubble = false
 	a.hiding = false
 	a.currentText = e.Text
@@ -641,12 +651,21 @@ func (a *application) animate() {
 		if a.replyEdit != 0 && foreground() == a.reply {
 			hold = 60
 		}
+		if !s.answeredAt.IsZero() {
+			hold = answeredQuestionHold(enter, s.answeredAt.Sub(s.started).Seconds())
+		}
 	}
 	if s.event.Kind == "chase" {
 		hold = 0.07
 	}
 	if s.event.Kind == "measure" || s.event.Kind == "peek" {
 		hold = 2.1
+	}
+	if s.tape != nil {
+		hold = s.tape.duration() + .25
+		if a.currentText != "" {
+			hold += 2.4
+		}
 	}
 	if t > enter+hold+1.05 {
 		a.finishScene()
@@ -660,6 +679,9 @@ func (a *application) animate() {
 		x, y = int32(pos.x), int32(pos.y)
 		bob = int32(math.Abs(math.Sin(t*21)) * float64(d(5)))
 	} else if t > enter+hold {
+		if s.tape != nil {
+			x = s.tape.end
+		}
 		out := s.work.L - d(110)
 		if s.left {
 			out = s.work.R + d(60)
@@ -671,6 +693,11 @@ func (a *application) animate() {
 		x, y = int32(pos.x), int32(pos.y)
 		bob = int32(math.Abs(math.Sin(t*22)) * float64(d(5)))
 	}
+	s.tapeVisible = false
+	var anchor int32
+	if s.tape != nil && t >= enter && t <= enter+hold {
+		x, anchor, s.tapeVisible, walking = s.tape.frame(t - enter)
+	}
 	if t >= enter && !s.arrived {
 		s.arrived = true
 		a.execute(s)
@@ -681,7 +708,7 @@ func (a *application) animate() {
 	} else if !answerable && a.reply != 0 {
 		a.closeReply()
 	}
-	a.showBubble = s.arrived && t < enter+hold && a.currentText != "" && a.reply == 0
+	a.showBubble = s.arrived && t < enter+hold && a.currentText != "" && a.reply == 0 && !s.tapeVisible
 	if walking {
 		a.frame = int(t*14) % 4
 	} else {
@@ -697,9 +724,17 @@ func (a *application) animate() {
 	px := x
 	if a.showBubble {
 		px = max(s.work.L, min(x-d(20), s.work.R-w))
+	} else if s.tapeVisible {
+		px = min(anchor, x)
+		w = min(s.work.R-px, x-px+d(105))
+		s.tapeAnchor = s.scale.units(anchor-px) + 57
 	}
 	s.actorX = s.scale.units(x-px) + 8
 	py := y - h + d(83) - bob
+	s.bubbleBelow = a.showBubble && py < s.work.T
+	if s.bubbleBelow {
+		py = y - d(2) - bob
+	}
 	a.visualWidth = w
 	a.visualHeight = h
 	pPosition.Call(a.sprite, ^uintptr(0), coord(px), coord(py), coord(w), coord(h), noActivate)
@@ -732,7 +767,9 @@ func (a *application) execute(s *scene) {
 	}
 	switch e.Kind {
 	case "ask":
-		a.currentText = e.Text
+		if s.answeredAt.IsZero() {
+			a.currentText = e.Text
+		}
 	case "bean":
 		a.m.Bean = true
 		a.positionBean()

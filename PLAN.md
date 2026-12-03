@@ -44,6 +44,12 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] Close, nudge, browser, and office pranks can each be disabled. The pause, rare-prank cooldown, Bait-only file moves, and per-target consent for real GitHub PRs remain.
 - [ ] Verify the preset, opt-outs, Safe Close behavior, and Undo on Windows using a disposable window.
 
+## v0.6: finish the scene
+
+- [x] After accepting a reply, close just the answer panel, show a brief acknowledgement, and reuse the scene's existing walk-off animation. Emergency pause still hides the resident immediately.
+- [x] Hook a tape to one edge of the focused window, walk it across the visible span, reel it in, and leave from the far edge. Add a dedicated tray rehearsal.
+- [ ] Verify answer exits and the measuring overlay on a real Windows desktop.
+
 ## Windows test status
 
 The first v0.2 launch was blocked by Defender's executable reputation rule

@@ -114,17 +114,39 @@ func (a *application) paintCreature(dc uintptr, b rect, impostor bool) {
 		x = a.scene.actorX
 	}
 	if a.showBubble && !impostor {
-		x = max(8, min(x, b.R-79))
-		rounded(dc, rect{9, 9, b.R - 2, 96}, rgb(25, 21, 31), 15)
-		rounded(dc, rect{5, 4, b.R - 7, 91}, rgb(30, 27, 36), 15)
-		rounded(dc, rect{7, 6, b.R - 9, 89}, rgb(255, 244, 215), 13)
-		fill(dc, rect{x + 15, 86, x + 22, 95}, rgb(30, 27, 36))
-		fill(dc, rect{x + 16, 86, x + 20, 91}, rgb(255, 244, 215))
+		x = max(8, min(x, b.R-69))
+		var off int32
+		below := a.scene != nil && a.scene.bubbleBelow
+		if below {
+			y, off = 2, 82
+		}
+		rounded(dc, rect{9, off + 9, b.R - 2, off + 96}, rgb(25, 21, 31), 15)
+		rounded(dc, rect{5, off + 4, b.R - 7, off + 91}, rgb(30, 27, 36), 15)
+		rounded(dc, rect{7, off + 6, b.R - 9, off + 89}, rgb(255, 244, 215), 13)
+		if below {
+			fill(dc, rect{x + 15, off, x + 22, off + 10}, rgb(30, 27, 36))
+			fill(dc, rect{x + 16, off + 3, x + 20, off + 10}, rgb(255, 244, 215))
+		} else {
+			fill(dc, rect{x + 15, 86, x + 22, 95}, rgb(30, 27, 36))
+			fill(dc, rect{x + 16, 86, x + 20, 91}, rgb(255, 244, 215))
+		}
 		pBk.Call(dc, 1)
 		pColor.Call(dc, uintptr(rgb(113, 64, 43)))
-		drawText(dc, "THE OCCUPANT", rect{18, 13, b.R - 18, 30}, -12, 700, 0x24)
+		drawText(dc, "THE OCCUPANT", rect{18, off + 13, b.R - 18, off + 30}, -12, 700, 0x24)
 		pColor.Call(dc, uintptr(rgb(38, 32, 34)))
-		drawText(dc, a.currentText, rect{18, 30, b.R - 18, 81}, -17, 500, 0x10|0x800)
+		drawText(dc, a.currentText, rect{18, off + 30, b.R - 18, off + 81}, -17, 500, 0x10|0x800)
+	}
+	if a.scene != nil && a.scene.tapeVisible && !impostor {
+		end := x + 49
+		anchor := min(end, a.scene.tapeAnchor)
+		fill(dc, rect{anchor, y + 31, end + 4, y + 37}, rgb(51, 34, 32))
+		fill(dc, rect{anchor, y + 32, end + 4, y + 36}, rgb(248, 192, 87))
+		// Cap tick count as the overlay can span a 4K monitor.
+		step := max(10, (end-anchor)/42)
+		for i := anchor + step; i < end; i += step {
+			fill(dc, rect{i, y + 32, i + 1, y + 35}, rgb(111, 65, 41))
+		}
+		fill(dc, rect{anchor - 2, y + 29, anchor + 2, y + 40}, rgb(242, 211, 147))
 	}
 	shadow := rgb(36, 31, 37)
 	if a.hiding && !impostor {
@@ -197,11 +219,9 @@ func (a *application) paintCreature(dc uintptr, b rect, impostor bool) {
 		fill(dc, rect{x + 59, y + 51, x + 79, y + 53}, rgb(119, 74, 58))
 		fill(dc, rect{x + 59, y + 57, x + 76, y + 59}, rgb(119, 74, 58))
 	}
-	if a.style == "measure" && a.scene.arrived && !impostor {
-		fill(dc, rect{x + 48, y + 43, x + 87, y + 50}, rgb(213, 150, 55))
-		for i := x + 51; i < x+86; i += 4 {
-			fill(dc, rect{i, y + 43, i + 1, y + 48}, rgb(48, 34, 43))
-		}
+	if a.style == "measure" && a.scene.arrived && !impostor && a.scene.tape != nil {
+		rounded(dc, rect{x + 44, y + 27, x + 60, y + 43}, rgb(69, 52, 49), 5)
+		rounded(dc, rect{x + 46, y + 29, x + 58, y + 41}, rgb(223, 149, 58), 4)
 	}
 }
 func drawText(dc uintptr, s string, r rect, height int32, weight, flags uintptr) {

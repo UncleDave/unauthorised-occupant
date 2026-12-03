@@ -86,7 +86,12 @@ func (a *application) replyCurrent() bool {
 }
 
 func (a *application) replySaved() {
-	a.finishScene()
+	a.closeReply()
+	if s := a.scene; s != nil && s.event.Kind == "ask" {
+		s.answeredAt = time.Now()
+		a.currentText = "Filed."
+		a.style = "file"
+	}
 	a.persist()
 	pTray.Call(1, uintptr(unsafe.Pointer(a.notify())))
 }
