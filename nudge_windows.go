@@ -57,7 +57,7 @@ func (a *application) playSurpriseWindow(e Event, automatic bool) {
 	if closing {
 		enabled = a.m.SurpriseCloses && automatic && ok && normalCloseEnabled(h)
 	}
-	if !enabled || !ok {
+	if !enabled || !ok || a.quiet(h) {
 		a.play(Event{Kind: "speak", Text: "I have decided to leave the dimensions as they are."}, automatic, nil)
 		return
 	}
@@ -69,7 +69,7 @@ func (a *application) playSurpriseWindow(e Event, automatic bool) {
 
 func (a *application) applySurpriseWindow(s *scene) {
 	x := s.targetArm
-	if x == nil || !x.valid() || time.Now().After(x.Expires) || foreground() != x.H {
+	if x == nil || !x.valid() || time.Now().After(x.Expires) || foreground() != x.H || a.quiet(x.H) {
 		a.currentText = "I no longer have jurisdiction."
 		return
 	}

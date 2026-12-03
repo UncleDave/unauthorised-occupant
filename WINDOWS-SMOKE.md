@@ -22,6 +22,18 @@ disposable data. Keep GitHub off and leave credentials out of the offline pass.
 A pass there verifies behavior in that environment, not compatibility with the
 original PC's policy.
 
+## v0.7 protected apps and bean pass
+
+- [ ] Focus a disposable non-fullscreen app, open the tray, and choose **Keep
+      out of <app.exe>**. Check the bean hides, the tray won't trigger a new
+      scene, and a pending prank cannot touch that app. Switch to a different
+      executable and confirm normal behavior returns. Restart and confirm
+      protection persists. Use **Allow visits in <app.exe>** to remove it.
+- [ ] Try **Rehearse: install a bean** if one isn't present. Click the bean and
+      verify the resident reacts without moving keyboard focus. Click just
+      outside the bean and confirm the underlying window gets the click.
+      Leave at least eight seconds and finish each scene before clicking again.
+
 ## v0.6 scene pass
 
 - [ ] Answer a choice in the bubble, then a short typed question. The answer

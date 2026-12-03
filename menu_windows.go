@@ -21,6 +21,8 @@ func (a *application) menu() {
 	}
 	a.inMenu = true
 	focused := a.desktopForeground()
+	quietKey, quietName := a.quietIdentity(focused)
+	_, protected := a.m.QuietApps[quietKey]
 	p := cursorPoint()
 	h, _, _ := pMenu.Call()
 	if h == 0 {
@@ -38,7 +40,7 @@ func (a *application) menu() {
 	item(0, "AN UNAUTHORISED OCCUPANT", false)
 	item(0, toggle(a.m.Paused, "Status: paused", toggle(a.m.Rehearsal, "Status: fast rehearsal", "Status: present, allegedly")), false)
 	sep()
-	live := !a.m.Paused && a.scene == nil
+	live := !a.m.Paused && a.scene == nil && !a.blockedHere(focused)
 	item(menuDisturb, "Do something now", live)
 	item(menuRehearse, toggle(a.m.Rehearsal, "Turn rehearsal off", "Fast rehearsal (45–110 seconds)"), true)
 	item(menuDeliver, "Play next promised callback now", live && (len(a.m.Queue) > 0 || a.m.Pending != nil))
@@ -56,8 +58,16 @@ func (a *application) menu() {
 		}
 	}
 	sep()
-	item(menuArmMove, "Allow one nudge of the active window", !a.m.Paused)
-	item(menuArmClose, "Allow one close of the active window…", !a.m.Paused)
+	if quietKey != "" {
+		item(menuQuietApp, toggle(protected, "Allow visits in "+quietName, "Keep out of "+quietName), true)
+	} else {
+		item(0, "Keep out of this app (unavailable)", false)
+	}
+	if len(a.m.QuietApps) > 0 {
+		item(menuClearQuiet, "Clear the protected app list…", true)
+	}
+	item(menuArmMove, "Allow one nudge of the active window", !a.m.Paused && !a.blockedHere(focused))
+	item(menuArmClose, "Allow one close of the active window…", !a.m.Paused && !a.blockedHere(focused))
 	item(menuCancelArm, "Disarm other windows", a.armed != nil || (a.scene != nil && a.scene.targetArm != nil && !a.scene.arrived))
 	item(menuUndo, "Undo last nudge", a.undo != nil)
 	if !a.m.Browser || !a.m.Office || !a.m.SurpriseNudges || !a.m.SurpriseCloses {
@@ -78,6 +88,7 @@ func (a *application) menu() {
 	sep()
 	_, named := a.m.Answers["department"]
 	item(menuTryQuestion, "Rehearse: name a department", live && a.m.Question == "" && !named)
+	item(menuRehearseBean, "Rehearse: install a bean", live && !a.m.Bean)
 	item(menuTryMeasure, "Rehearse: measure the active window", live)
 	item(menuTryMemo, "Rehearse: incident report", live)
 	item(menuTryFile, "Rehearse: confiscate an exhibit", live)
@@ -109,12 +120,34 @@ func (a *application) menu() {
 		if q, ok := questions[a.m.Question]; ok {
 			a.play(Event{Kind: "ask", Text: q.text}, false, nil)
 		}
+	case menuQuietApp:
+		if quietKey != "" && a.m.toggleQuietApp(quietKey, quietName) {
+			if !protected {
+				a.finishScene()
+				if a.armed != nil && a.quiet(a.armed.H) {
+					a.armed = nil
+				}
+			}
+			a.positionBean()
+			a.persist()
+		} else if quietKey != "" {
+			a.alert("The protected app list is full.")
+		}
+	case menuClearQuiet:
+		if messageBox(a.host, appName, "Forget all protected apps? Full-screen suppression will still apply.", 0x00000124) == 6 {
+			a.m.QuietApps = nil
+			a.persist()
+		}
+	case menuRehearseBean:
+		if live {
+			a.play(Event{Kind: "bean", Text: "This corner is structurally unsound."}, false, nil)
+		}
 	case menuTryMeasure:
 		if live {
 			a.play(Event{Kind: "measure", Text: "The width remains under investigation."}, false, nil)
 		}
 	case menuTryQuestion:
-		if _, named := a.m.Answers["department"]; live && a.m.Question == "" && !named && !fullScreen(a.desktopForeground()) {
+		if _, named := a.m.Answers["department"]; live && a.m.Question == "" && !named && !a.blockedHere(a.desktopForeground()) {
 			a.m.Question = "department"
 			a.persist()
 			a.play(Event{Kind: "ask", Text: questions["department"].text}, false, nil)
@@ -241,7 +274,7 @@ func (a *application) alert(s string) {
 }
 
 func (a *application) armWindow(h uintptr, close bool) {
-	if a.busy || a.m.Paused || h == 0 || h == a.host || h == a.memo || h == a.sprite || h == a.bean || h == a.secondary || h == a.reply || fullScreen(h) || yes(pZoomed, h) || yes(pIconic, h) {
+	if a.busy || a.m.Paused || h == 0 || h == a.host || h == a.memo || h == a.sprite || h == a.bean || h == a.secondary || h == a.reply || a.blockedHere(h) || yes(pZoomed, h) || yes(pIconic, h) {
 		a.alert("Focus a normal, non-maximised window first. Full-screen and maximised windows aren't eligible.")
 		return
 	}
@@ -272,7 +305,7 @@ func (a *application) armWindow(h uintptr, close bool) {
 	}
 }
 func (a *application) applyArm(x *arm) {
-	if x == nil || !x.valid() || time.Now().After(x.Expires) || foreground() != x.H || fullScreen(x.H) || yes(pZoomed, x.H) {
+	if x == nil || !x.valid() || time.Now().After(x.Expires) || foreground() != x.H || a.blockedHere(x.H) || yes(pZoomed, x.H) {
 		a.currentText = "I no longer have jurisdiction."
 		return
 	}

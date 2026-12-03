@@ -59,6 +59,9 @@ const (
 	menuTryWebsite
 	menuTryQuestion
 	menuTryMeasure
+	menuRehearseBean
+	menuQuietApp
+	menuClearQuiet
 	menuActionLog
 	menuGitHubArm
 	menuGitHubDisarm
@@ -102,6 +105,7 @@ type scene struct {
 }
 
 type application struct {
+	quietCache                                                       quietLookup
 	dpiProbe, replyFont                                              uintptr
 	probeBounds                                                      rect
 	beanBox                                                          replyLayout
@@ -188,7 +192,7 @@ func main() {
 		app.m.Next = time.Now().Add(between(app.rand, 20*time.Second, 90*time.Second))
 		app.persist()
 	}
-	if !app.m.Paused && !fullScreen(foreground()) {
+	if !app.m.Paused && !app.blockedHere(app.desktopForeground()) {
 		app.play(Event{Kind: "speak", Text: "I have taken up a small amount of space."}, false, nil)
 	}
 
@@ -239,7 +243,11 @@ func (a *application) initWindows() error {
 	a.restartMsg = uint32(v)
 	a.ticon = a.makeIcon()
 	for _, i := range []int{sprite, bean, second} {
-		h, _, err = pCreate.Call(exTool|exLayer|exTransparent|exTop|exNoActivate, uintptr(unsafe.Pointer(wide(names[i]))), uintptr(unsafe.Pointer(wide(""))), wsPopup, 0, 0, 80, 68, 0, 0, a.instance, 0)
+		style := uintptr(exTool | exLayer | exTop | exNoActivate)
+		if i != bean {
+			style |= exTransparent
+		}
+		h, _, err = pCreate.Call(style, uintptr(unsafe.Pointer(wide(names[i]))), uintptr(unsafe.Pointer(wide(""))), wsPopup, 0, 0, 80, 68, 0, 0, a.instance, 0)
 		if h == 0 {
 			return err
 		}
@@ -358,6 +366,11 @@ func windowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 	}
 	if h == a.sprite || h == a.secondary || h == a.bean {
 		switch msg {
+		case wmLUp:
+			if h == a.bean {
+				a.pokeBean()
+				return 0
+			}
 		case wmPaint:
 			a.paint(h)
 			return 0
@@ -419,7 +432,7 @@ func (a *application) pause(p bool) {
 	} else {
 		a.positionBean()
 		a.m.Next = time.Now().Add(between(a.rand, 10*time.Second, 40*time.Second))
-		if !fullScreen(foreground()) {
+		if !a.blockedHere(a.desktopForeground()) {
 			a.play(Event{Kind: "speak", Text: "I was not consulted about the interval."}, false, nil)
 		}
 	}
@@ -439,7 +452,7 @@ func (a *application) tick() {
 	}
 	now := time.Now()
 	f := a.desktopForeground()
-	blocked := fullScreen(f)
+	blocked := a.blockedHere(f)
 	if blocked {
 		pShow.Call(a.bean, swHide)
 	} else if a.m.Bean {
@@ -494,7 +507,7 @@ func (a *application) tick() {
 	a.disturb(false, true)
 }
 func (a *application) disturb(skip, automatic bool) {
-	if a.m.Paused || a.scene != nil || fullScreen(a.desktopForeground()) {
+	if a.m.Paused || a.scene != nil || a.blockedHere(a.desktopForeground()) {
 		return
 	}
 	now := time.Now()
@@ -537,7 +550,7 @@ func (a *application) positionBean() {
 		return
 	}
 	fg := a.desktopForeground()
-	if !a.m.Bean || a.m.Paused || fullScreen(fg) {
+	if !a.m.Bean || a.m.Paused || a.blockedHere(fg) {
 		pShow.Call(a.bean, swHide)
 		return
 	}
@@ -558,7 +571,7 @@ func (a *application) play(e Event, guard bool, target *arm) {
 		return
 	}
 	fg := a.desktopForeground()
-	if fullScreen(fg) {
+	if a.blockedHere(fg) {
 		return
 	}
 	m := monitorOf(fg)
@@ -572,6 +585,10 @@ func (a *application) play(e Event, guard bool, target *arm) {
 	stop := variedStop(a.rand.Intn(len(stopZones)), last)
 	dx, dy := desktopStop(r.w(), r.h(), stop)
 	end := point{r.L + dx, r.T + dy}
+	if e.Arg == "bean-poke" {
+		end = point{r.R - d(156), r.B - d(102)}
+		left = false
+	}
 	if target == nil && e.Kind != "peek" && e.Kind != "measure" && e.Kind != "closeMemo" {
 		a.nextStop, a.hadStop = stop, true
 	}
@@ -630,7 +647,7 @@ func (a *application) animate() {
 	if s == nil {
 		return
 	}
-	if a.m.Paused || fullScreen(foreground()) {
+	if a.m.Paused || a.blockedHere(a.desktopForeground()) {
 		a.finishScene()
 		return
 	}
@@ -755,7 +772,7 @@ func (a *application) animate() {
 	}
 }
 func (a *application) execute(s *scene) {
-	if a.m.Paused || fullScreen(foreground()) {
+	if a.m.Paused || a.blockedHere(a.desktopForeground()) {
 		return
 	}
 	e := s.event

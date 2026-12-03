@@ -20,6 +20,9 @@ type Event struct {
 }
 
 type Memory struct {
+	QuietApps                                map[string]string `json:",omitempty"`
+	BeanPokes                                int               `json:",omitempty"`
+	LastBeanPoke                             time.Time
 	Agenda                                   string
 	AgendaStep                               int
 	AgendaDue                                time.Time
@@ -306,6 +309,8 @@ func (m *Memory) document(e Event) (string, string) {
 		return "AVIAN_RULING.txt", fmt.Sprintf("DEPARTMENT OF AVIAN AFFAIRS\r\nCASE: A-004\r\n\r\nQuestion of record: %s\r\nYour answer: %s\r\n\r\nRULING: No goose may act in an administrative capacity, except during lunch. Your application is refused. You were not meant to apply.\r\n", questions["geese"].text, m.Answers["geese"])
 	case "livestock":
 		return "LIVESTOCK_FINAL_FINAL.txt", fmt.Sprintf("RECORD OF TEMPORARY RUMINANTS\r\n\r\nOwner's declared experience with livestock: %s\r\nWitness statement on file: you were in Hamburg.\r\n\r\nDo not reopen this file with the door unlocked.\r\n", m.Answers["livestock"])
+	case "bean-inspection":
+		return "BEAN-INTERFERENCE.txt", "OFFICE OF LOAD-BEARING LEGUMES\r\n\r\nThree deliberate contacts with the structural bean were recorded.\r\nThe structure remains sound. Its trust in you does not.\r\n"
 	case "department":
 		return "DEPARTMENT_CHARTER.txt", fmt.Sprintf("DEPARTMENT CHARTER\r\n\r\nName entered into the minutes: %s\r\nStaff: one.\r\nDuties: disputed.\r\nThe department has been dissolved for conducting official business.\r\n", m.Answers["department"])
 	case "planning":

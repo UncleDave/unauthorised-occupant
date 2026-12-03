@@ -50,6 +50,12 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] Hook a tape to one edge of the focused window, walk it across the visible span, reel it in, and leave from the far edge. Add a dedicated tray rehearsal.
 - [ ] Verify answer exits and the measuring overlay on a real Windows desktop.
 
+## v0.7: protected apps and bean jurisdiction
+
+- [x] Let the owner exclude an app by focusing it and picking it from the tray. Hide scenes and props while it is active and skip window pranks. Keep the existing fullscreen guard and emergency pause.
+- [x] Give the bean an actual click target without taking keyboard focus. Distinct pokes can lead to a persistent local story.
+- [ ] Verify quiet mode with a borderless or windowed game and test the bean's click target on Windows.
+
 ## Windows test status
 
 The first v0.2 launch was blocked by Defender's executable reputation rule
