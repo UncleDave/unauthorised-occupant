@@ -1,0 +1,60 @@
+AN UNAUTHORISED OCCUPANT
+Field release 0.1 | Windows 10/11, 64-bit Intel or AMD
+
+1. Extract the entire ZIP to a normal folder. Run Occupant.exe. No installer,
+   admin access, account, API key, or separate runtime is required.
+2. Watch for the little man. If Windows tucks the icon away, click the ^ by
+   the taskbar clock. Click the gremlin tray icon to get its menu.
+3. For a first look, after the opening visit ends, choose "Do something now."
+   If offered a question, reopen the tray menu and pick an answer. "Play next
+   promised callback now" skips the wait for the next story beat. Try
+   "Rehearse: confiscate an exhibit" to see what happens to the test file;
+   "Return all confiscated files" puts it back. Try "Fast rehearsal" for
+   automatic visits every 45–110 seconds, then turn it off for longer gaps.
+4. Emergency pause: Ctrl+Shift+F10 if Windows lets the app register it, or
+   "Emergency pause" in the tray. "Evict occupant (quit)" closes the app.
+   It does not configure itself to run at sign-in.
+
+The occupant lives locally. Most visits are small or silent; less frequent
+ones leave persistent evidence. It defers automatic visits while you're away
+from the keyboard or a recognised full-screen window is active.
+In normal mode, new visits typically wait 22–105 minutes. The first visit is
+sooner. In-progress plots and stories survive a restart and can take days.
+
+WINDOWS, FILES AND THE INTERNET
+
+- With a non-maximised, saved, disposable window active, use Ctrl+Shift+F11
+  to allow one nudge, if that shortcut is available. You can also use the
+  tray. It picks a time in the next few minutes (seconds in rehearsal),
+  touches only the selected window, and only while it's active. A changed
+  window title or a ten-minute timeout cancels approval. "Undo last nudge"
+  reverses the nudge if the window hasn't moved again.
+- "Allow one close of the active window" is a separate confirmation, for one
+  specific window. Use it with a disposable window and save first: the
+  occupant requests normal Close; each target app decides how to handle
+  unsaved changes. It never force-quits a process. It may close its own
+  read-only office window with no warning.
+- The occupant can move only small files from its own Bait folder to its own
+  Stash. Start with the generated exhibit. Put COPIES of expendable files
+  in Bait if you want to donate more evidence. Originals elsewhere aren't
+  touched. Restoration never overwrites an existing file.
+- Browser pranks are off by default. When on, only a handful of fixed public
+  pages are eligible. Nothing is typed into, submitted to, or bought from
+  those sites.
+- The pull-request office is fictional. It writes local paperwork; there
+  are no GitHub credentials, network permissions, or real PR changes.
+- The normal executable is a new unsigned binary; Windows may flag it as
+  unrecognised. The source and a local build script are included if you'd
+  rather inspect and build it yourself.
+- App state and paperwork are under
+  %APPDATA%\Unauthorised Occupant. The tray can open each evidence folder.
+  To reset, quit, recover any files you want to retain first, and then move
+  or rename the data folder. The next launch starts a new tenancy.
+
+OPTIONAL: LET A LOCAL MODEL MAKE STRANGE PLANS
+
+The app works offline without a model. As an opt-in, an Ollama or LM Studio
+server on this same PC can invent quiet visits and stage up to two delayed
+follow-ups. It has no access to the app's sensitive capabilities or your
+files or personal context. Read Source\DEVELOPMENT.md for configuration,
+what was tested, and the optional model's exact boundaries.
