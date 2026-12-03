@@ -1,5 +1,5 @@
 AN UNAUTHORISED OCCUPANT
-Field release 0.1 | Windows 10/11, 64-bit Intel or AMD
+Field release 0.2 | Windows 10/11, 64-bit Intel or AMD
 
 1. Extract the entire ZIP to a normal folder. Run Occupant.exe. No installer,
    admin access, account, API key, or separate runtime is required.
@@ -41,8 +41,11 @@ WINDOWS, FILES AND THE INTERNET
 - Browser pranks are off by default. When on, only a handful of fixed public
   pages are eligible. Nothing is typed into, submitted to, or bought from
   those sites.
-- The pull-request office is fictional. It writes local paperwork; there
-  are no GitHub credentials, network permissions, or real PR changes.
+- The pull-request office is fictional in a normal launch. An optional live
+  GitHub prank requires deliberate setup and your confirmation for one
+  exact disposable personal draft. Read Source\DEVELOPMENT.md first.
+- "Review consequential actions" shows the occupant's recent window, file,
+  browser and optional GitHub actions with recovery hints.
 - The normal executable is a new unsigned binary; Windows may flag it as
   unrecognised. The source and a local build script are included if you'd
   rather inspect and build it yourself.

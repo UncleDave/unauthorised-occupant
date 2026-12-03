@@ -16,18 +16,19 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] Optional local model for quiet actions and short multi-visit plans. No shell, browser control or access to personal files from the model.
 - [x] Go unit tests and Windows cross-build. This is not a live Windows pass.
 
-## Next: make him feel like he lives there
+## v0.2 candidate: make him feel like he lives there
 
-- [ ] Give him a persistent agenda that changes what he does, rather than picking each visit in isolation. Keep at least one multi-step plot running across restarts without a model.
-- [ ] Make more actions legible on screen: move toward the actual target, use props, and leave the scene in a way that fits the act.
-- [ ] Give the small, quiet antics far more opportunities than the disruptive ones. Test pause, restart and interrupted scenes so promised callbacks are neither silently lost nor duplicated.
-- [ ] Add a local record for consequential actions and their recovery controls. Never make the owner search the whole system for what happened.
-- [ ] Let the owner use disposable bait and an explicitly enrolled personal draft PR. Keep GitHub off by default. Never target work repos, auto-discover targets, or give the model GitHub credentials. A rehearsal must not make any GitHub change.
+- [x] Persistent resident agendas change ordinary visits and carry multi-step projects across restarts without a model.
+- [x] Targeted scenes take the character toward the window, climb or descend toward the action, and use existing tape-measure and exhibit props. Geometry is tested; live animation still needs its Windows pass.
+- [x] Quiet antics retain priority. A promised callback is saved before its entrance and can resume after an interruption or restart; an effect of uncertain outcome is not automatically repeated.
+- [x] Local action register and recovery hints are available from the tray, with a bounded history.
+- [x] Disposable file bait is supported. GitHub is off by default and the optional flow requires confirmation for one exact disposable personal draft. Mock tests check rehearsal isolation and target revalidation; no real draft was touched.
 
 ## Done when
 
 - [ ] Run the release on a real Windows desktop and verify tray access, movement on scaled displays, safe window close, emergency pause, file recovery and a full callback after restart.
 - [ ] Verify a deliberate GitHub rehearsal, then verify the real flow only against a disposable PR chosen and authorised by the owner.
-- [ ] Ship a portable build and quick-start from the verified source with a short record of what was tested.
+- [x] Prepare the portable v0.2 candidate and quick-start from source verified by Go tests, Windows vet and an x64 cross-build.
+- [ ] Stamp a final release after the [Windows acceptance pass](WINDOWS-SMOKE.md) and authorized live GitHub check.
 
 The checklist is the v1 finish line, not a list of every gag from the brainstorm. No arbitrary commands, force-quits, irreversible file changes, form submissions or public posting. Keep the pause and recovery controls easy to reach; keep the ongoing plots out of the way.

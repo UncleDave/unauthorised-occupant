@@ -41,7 +41,7 @@ func (a *application) menu() {
 	live := !a.m.Paused && a.scene == nil
 	item(menuDisturb, "Do something now", live)
 	item(menuRehearse, toggle(a.m.Rehearsal, "Turn rehearsal off", "Fast rehearsal (45–110 seconds)"), true)
-	item(menuDeliver, "Play next promised callback now", live && len(a.m.Queue) > 0)
+	item(menuDeliver, "Play next promised callback now", live && (len(a.m.Queue) > 0 || a.m.Pending != nil))
 	pauseLabel := toggle(a.m.Paused, "Resume", "Emergency pause")
 	if a.hotkey {
 		pauseLabel += "  [Ctrl+Shift+F10]"
@@ -63,6 +63,7 @@ func (a *application) menu() {
 	item(menuOffice, toggle(a.m.Office, "Disable spontaneous office windows", "Enable spontaneous office windows"), true)
 	sep()
 	item(menuOpenOffice, "Open office documents", true)
+	item(menuActionLog, "Review consequential actions", true)
 	item(menuLatest, "Read latest office document", plainFile(a.m.LastAction))
 	item(menuHorse, "Show remaining horses", true)
 	item(menuOpenBait, "Open Bait folder", true)
@@ -72,6 +73,10 @@ func (a *application) menu() {
 	item(menuTryMemo, "Rehearse: incident report", live)
 	item(menuTryFile, "Rehearse: confiscate an exhibit", live)
 	item(menuTryPR, "Rehearse: close a fictional PR", live)
+	if _, ok := gitConfig(); ok {
+		item(menuGitHubArm, "Arm one disposable GitHub draft…", !a.githubBusy && a.githubArmed == nil && !a.m.Rehearsal && !a.m.Paused)
+		item(menuGitHubDisarm, "Disarm GitHub prank", a.githubBusy || a.githubArmed != nil)
+	}
 	item(menuTryWebsite, "Rehearse: a distressing website", live && a.m.Browser)
 	sep()
 	item(menuExit, "Evict occupant (quit)", true)
@@ -100,6 +105,9 @@ func (a *application) menu() {
 		a.pause(!a.m.Paused)
 	case menuRehearse:
 		a.m.Rehearsal = !a.m.Rehearsal
+		if a.m.Rehearsal {
+			a.cancelGitHub()
+		}
 		a.m.Next = time.Now().Add(interval(a.rand, a.m.Rehearsal))
 		a.persist()
 	case menuBrowser:
@@ -156,6 +164,13 @@ func (a *application) menu() {
 			return
 		}
 		a.showMemo(name, string(bytes), true, false)
+	case menuActionLog:
+		memo, err := actionSummary(a.data)
+		if err != nil {
+			a.alert("The action register is unavailable.")
+			return
+		}
+		a.showMemo("Register of consequential actions", memo, true, false)
 	case menuHorse:
 		a.showHorse(true)
 	case menuRecover:
@@ -166,14 +181,20 @@ func (a *application) menu() {
 			}
 		}
 		if len(failed) > 0 {
+			a.audit("File recovery", "Some files stayed in Stash; recovery did not overwrite.", "Check for matching names in Bait.")
 			a.alert("Some files stayed in Stash. Nothing was overwritten. Check for matching names in Bait.\r\n\r\n" + strings.Join(failed, "\r\n"))
 		} else if live {
+			a.audit("File recovery", "Moved exhibits back into Bait.", "")
 			a.play(Event{Kind: "speak", Text: "You may collect your possessions. Your alibi remains on file."}, false, nil)
 		}
 	case menuTryMemo:
 		a.play(Event{Kind: "memo", Arg: "incident", Text: "I brought documents. I do not have authority to show you the other documents."}, false, nil)
 	case menuTryFile:
 		a.play(Event{Kind: "file", Text: "I am removing this on the advice of a horse."}, false, nil)
+	case menuGitHubArm:
+		a.checkGitHubBait()
+	case menuGitHubDisarm:
+		a.cancelGitHub()
 	case menuTryPR:
 		a.play(Event{Kind: "pr", Text: "The code is fine. I object to the circumstances under which it was written."}, false, nil)
 	case menuTryWebsite:
@@ -227,6 +248,8 @@ func (a *application) applyArm(x *arm) {
 	if x.Close {
 		if ok, _, _ := pPost.Call(x.H, wmClose, 0, 0); ok == 0 {
 			a.currentText = "It has declined to be evicted."
+		} else {
+			a.audit("Window close", "Sent a normal close request to the armed window.", "The target app handles saving and reopening.")
 		}
 		return
 	}
@@ -251,6 +274,7 @@ func (a *application) applyArm(x *arm) {
 		return
 	}
 	if r, _, _ := pPosition.Call(x.H, 0, coord(nx), coord(old.T), 0, 0, noSize|noZ|noActivate|asyncPos); r != 0 {
+		a.audit("Window nudge", "Windows accepted a move request.", "Undo last nudge.")
 		a.undo = &moved{Target: *x, Before: old, After: rect{nx, old.T, nx + old.w(), old.B}}
 	} else {
 		a.currentText = "It resisted. That will go in the minutes."
@@ -267,5 +291,7 @@ func (a *application) undoMove() {
 		a.alert("Window identity or position changed. Undo left the window alone.")
 		return
 	}
-	pPosition.Call(v.Target.H, 0, coord(v.Before.L), coord(v.Before.T), 0, 0, noSize|noZ|noActivate|asyncPos)
+	if ok, _, _ := pPosition.Call(v.Target.H, 0, coord(v.Before.L), coord(v.Before.T), 0, 0, noSize|noZ|noActivate|asyncPos); ok != 0 {
+		a.audit("Window nudge", "Windows accepted the undo request.", "")
+	}
 }

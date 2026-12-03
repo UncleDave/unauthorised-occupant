@@ -15,3 +15,6 @@ go test ./...
 Open the gremlin's tray menu and try **Do something now** or **Fast rehearsal**.
 See [START-HERE.txt](START-HERE.txt) for recovery controls and
 [DEVELOPMENT.md](DEVELOPMENT.md) for implementation and verification details.
+
+See the [build plan](PLAN.md) for progress and the
+[Windows acceptance pass](WINDOWS-SMOKE.md) for hands-on testing.

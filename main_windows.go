@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"math/rand"
@@ -52,6 +53,9 @@ const (
 	menuTryFile
 	menuTryPR
 	menuTryWebsite
+	menuActionLog
+	menuGitHubArm
+	menuGitHubDisarm
 	menuExit
 )
 const answerBase = 200
@@ -100,6 +104,10 @@ type application struct {
 	screenFG                                                         uintptr
 	trayOK                                                           bool
 	trayNext                                                         time.Time
+	githubArmed                                                      *liveGitHub
+	githubResults                                                    chan gitHubReply
+	githubCancel                                                     context.CancelFunc
+	githubBusy                                                       bool
 	brainBusy                                                        bool
 	aiResult                                                         chan generatedPlan
 }
@@ -138,7 +146,7 @@ func main() {
 		return
 	}
 	instance, _, _ := pModule.Call(0)
-	app = &application{m: m, data: data, rand: rand.New(rand.NewSource(time.Now().UnixNano())), instance: instance, hat: m.LastName, aiResult: make(chan generatedPlan, 1)}
+	app = &application{m: m, data: data, rand: rand.New(rand.NewSource(time.Now().UnixNano())), instance: instance, hat: m.LastName, aiResult: make(chan generatedPlan, 1), githubResults: make(chan gitHubReply, 1)}
 	if err = app.initWindows(); err != nil {
 		messageBox(0, appName, err.Error(), 0x10)
 		return
@@ -299,10 +307,12 @@ func windowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		case wmEndSession:
 			if w != 0 {
 				a.finishScene()
+				a.cancelGitHub()
 				a.persist()
 			}
 			return 0
 		case wmDestroy:
+			a.cancelGitHub()
 			a.finishScene()
 			pKillTimer.Call(h, coreTimer)
 			pKillTimer.Call(h, animTimer)
@@ -352,6 +362,7 @@ func (a *application) pause(p bool) {
 	a.m.Paused = p
 	if p {
 		a.armed = nil
+		a.cancelGitHub()
 		a.finishScene()
 		pShow.Call(a.bean, swHide)
 	} else {
@@ -368,7 +379,11 @@ func (a *application) tick() {
 	if !a.trayOK && time.Now().After(a.trayNext) {
 		a.addTray()
 	}
-	if a.inMenu || a.busy || a.m.Paused {
+	if a.inMenu || a.busy {
+		return
+	}
+	if a.m.Paused {
+		a.handleGitHubReply()
 		return
 	}
 	now := time.Now()
@@ -381,6 +396,18 @@ func (a *application) tick() {
 	}
 	if a.scene != nil || blocked || idle() > 4*60*1000 {
 		return
+	}
+	if a.handleGitHubReply() {
+		return
+	}
+	if a.githubArmed != nil {
+		if now.After(a.githubArmed.expiry) {
+			a.githubArmed = nil
+		}
+		if a.githubArmed != nil && !a.githubArmed.due.After(now) {
+			a.play(Event{Kind: "github-close", Text: "The board has reached a decision."}, true, nil)
+			return
+		}
 	}
 	select {
 	case plan := <-a.aiResult:
@@ -420,11 +447,11 @@ func (a *application) disturb(skip, automatic bool) {
 		return
 	}
 	now := time.Now()
-	e := a.m.pick(now, a.rand, skip)
+	e := a.m.claim(now, a.rand, skip)
 	a.m.Next = now.Add(interval(a.rand, a.m.Rehearsal))
 	a.persist()
 	pTray.Call(1, uintptr(unsafe.Pointer(a.notify())))
-	if automatic && e.Kind == "speak" && !a.brainBusy && a.rand.Intn(3) == 0 {
+	if automatic && e.Kind == "speak" && e.At.IsZero() && !a.brainBusy && a.rand.Intn(3) == 0 {
 		if cfg, ok := localConfig(); ok {
 			a.brainBusy = true
 			rehearsal := a.m.Rehearsal
@@ -495,10 +522,7 @@ func (a *application) play(e Event, guard bool, target *arm) {
 	pSetTimer.Call(a.host, animTimer, 33, 0)
 }
 func (a *application) finishScene() {
-	if a.scene != nil && !a.scene.arrived && !a.scene.event.At.IsZero() {
-		a.m.Queue = append(a.m.Queue, a.scene.event)
-		a.persist()
-	}
+
 	a.scene = nil
 	pKillTimer.Call(a.host, animTimer)
 	pShow.Call(a.sprite, swHide)
@@ -538,7 +562,8 @@ func (a *application) animate() {
 	bob := int32(0)
 	walking := t < enter || t > enter+hold
 	if t < enter {
-		x = lerp(s.from, x, smooth(t/enter))
+		pos := sceneRoute(routePoint{float64(s.from), float64(s.work.B - 74)}, routePoint{float64(x), float64(y)}, t/enter)
+		x, y = int32(pos.x), int32(pos.y)
 		bob = int32(math.Abs(math.Sin(t*21)) * 5)
 	} else if t > enter+hold {
 		out := s.work.L - 100
@@ -548,7 +573,8 @@ func (a *application) animate() {
 		if s.event.Kind == "peek" {
 			out = s.work.R + 65
 		}
-		x = lerp(x, out, smooth(min(1, (t-enter-hold)/1.05)))
+		pos := sceneRoute(routePoint{float64(x), float64(y)}, routePoint{float64(out), float64(s.work.B - 74)}, (t-enter-hold)/1.05)
+		x, y = int32(pos.x), int32(pos.y)
 		bob = int32(math.Abs(math.Sin(t*22)) * 5)
 	}
 	if t >= enter && !s.arrived {
@@ -597,6 +623,12 @@ func (a *application) execute(s *scene) {
 		return
 	}
 	e := s.event
+	if a.m.startClaim(e) {
+		a.persist()
+		if a.m.Paused {
+			return
+		}
+	}
 	switch e.Kind {
 	case "ask":
 		a.currentText = e.Text + "  [Answer at the tray icon.]"
@@ -612,13 +644,19 @@ func (a *application) execute(s *scene) {
 		} else {
 			a.hat = "rust"
 		}
+	case "github-close":
+		a.runGitHubBait()
 	case "nudge", "close":
 		a.applyArm(s.targetArm)
 	case "browser":
 		if dest, ok := websites[e.Arg]; ok && a.m.Browser {
 			if err := shellOpen(dest); err != nil {
 				a.currentText = "The browser refused to discuss it."
+				a.audit("Browser tab", "Windows did not accept the request.", "")
+			} else {
+				a.audit("Browser tab", "Asked Windows to open a fixed public page.", "Close that tab in the browser.")
 			}
+
 		} else {
 			a.currentText = "The borders are closed. For now."
 		}
@@ -630,9 +668,11 @@ func (a *application) execute(s *scene) {
 		}
 		n := ns[a.rand.Intn(len(ns))]
 		if err := confiscate(a.data, n); err != nil {
+			a.audit("File confiscation", "Could not complete the move. Check Bait and Stash.", "Return all confiscated files.")
 			a.currentText = "I couldn't get it through Customs."
 			return
 		}
+		a.audit("File confiscation", "Moved one exhibit from Bait to Stash.", "Return all confiscated files.")
 		a.m.Queue = append(a.m.Queue, Event{Kind: "speak", Text: "Recovery terms have changed. The ransom is now zero.", At: time.Now().Add(callbackDelay(a.rand, a.m.Rehearsal))})
 		a.persist()
 	case "memo":
@@ -676,6 +716,11 @@ func (a *application) execute(s *scene) {
 		}
 	}
 }
+func (a *application) audit(action, result, recovery string) {
+	if err := appendAction(a.data, actionRecord{At: time.Now(), Action: action, Result: result, Recovery: recovery}); err != nil {
+		a.currentText = "The action register is unavailable."
+	}
+}
 func (a *application) writeOffice(name, body string) {
 	n, err := createDatedDocument(a.data, name, body)
 	if err != nil {
@@ -683,6 +728,7 @@ func (a *application) writeOffice(name, body string) {
 		return
 	}
 	a.m.LastAction = n
+	a.audit("Office document", n+" was created.", "Open office documents.")
 	a.persist()
 	if a.m.Office {
 		a.showMemo(n, body, false, false)

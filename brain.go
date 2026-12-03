@@ -20,6 +20,10 @@ type Event struct {
 }
 
 type Memory struct {
+	Agenda                                   string
+	AgendaStep                               int
+	AgendaDue                                time.Time
+	Pending                                  *Event
 	Version                                  int
 	Paused, Browser, Office, Rehearsal, Bean bool
 	Next, LastBig                            time.Time
@@ -188,8 +192,11 @@ func (m *Memory) pick(now time.Time, r *rand.Rand, fastForward bool) Event {
 			return Event{Kind: "ask", Text: questions[id].text}
 		}
 	}
+	if e, ok := m.agendaVisit(now, r); ok {
+		return e
+	}
 	// Loudness is independent of frequency. Even rehearsals retain quiet beats.
-	if now.Sub(m.LastBig) > cooldown(m.Rehearsal) && r.Intn(6) == 0 {
+	if now.Sub(m.LastBig) > cooldown(m.Rehearsal) && r.Intn(9) == 0 {
 		e := loud[r.Intn(len(loud))]
 		if (e.Kind != "browser" || m.Browser) && (e.Kind != "pr" || !m.PRClosed) {
 			m.LastBig = now
@@ -197,7 +204,7 @@ func (m *Memory) pick(now time.Time, r *rand.Rand, fastForward bool) Event {
 		}
 	}
 	for tries := 0; tries < 32; tries++ {
-		e := quiet[r.Intn(len(quiet))]
+		e := m.chooseAside(r)
 		if e.Kind == "bean" && m.Bean {
 			continue
 		}
@@ -257,6 +264,13 @@ func (m *Memory) answer(idx int, now time.Time, r *rand.Rand) bool {
 
 func (m *Memory) document(e Event) (string, string) {
 	switch e.Arg {
+	case "agenda-planning":
+		return "PLANNING-APPEAL.txt", "OFFICE OF ASYMMETRICAL PLANNING\r\n\r\nYour right to occupy the corner has lapsed.\r\nThe bean's right to occupy it is perpetual.\r\n"
+	case "agenda-parallel":
+		return "MUTUAL-NON-RECOGNITION.txt", "TERMS OF MUTUAL NON-RECOGNITION\r\n\r\nThere is only one of us. Neither of us will say which.\r\n"
+	case "agenda-livestock":
+		return "SEARCH-WARRANT-WITHDRAWN.txt", "DEPARTMENT OF UNREGISTERED LIVESTOCK\r\n\r\nSearch warrant withdrawn. All hoofprints are architectural.\r\n"
+
 	case "avian":
 		return "AVIAN_RULING.txt", fmt.Sprintf("DEPARTMENT OF AVIAN AFFAIRS\r\nCASE: A-004\r\n\r\nQuestion of record: %s\r\nYour answer: %s\r\n\r\nRULING: No goose may act in an administrative capacity, except during lunch. Your application is refused. You were not meant to apply.\r\n", questions["geese"].text, m.Answers["geese"])
 	case "livestock":
