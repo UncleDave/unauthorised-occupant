@@ -1,10 +1,16 @@
 # Signed updates: release design and status
 
-The v0.8 app does not fetch or install updates. A signed feed verifier and
-signing command now exist. The offline Windows replacement code keeps a
-recovery binary, but no production key or automatic launcher is wired into
-the tray. The release channel is the public GitHub Releases page
-for this repository. Checking it does not require credentials.
+v0.8 does not fetch or install updates. A later source build adds opt-in
+automatic checks and **Install on quit**, but the tray menu stays disabled
+until both packaged executables have the same trusted release public key.
+The release channel is this repository's public GitHub Releases page. Checking
+it does not require credentials.
+
+The user accepts an exact signed release in the tray. The already-installed
+companion waits until Occupant quits, verifies the same version and digest
+again, and downloads the new binary. It swaps into the same folder and keeps
+a recovery executable. It never silently starts the downloaded executable.
+User data and the existing startup entry are left alone.
 
 The signed envelope commits to the exact version, target, binary size, and
 SHA-256 digest. The binary is selected from a version-specific release with a
@@ -19,12 +25,15 @@ are rejected. Neither the helper nor these tests starts a downloaded binary.
    release files, shell history, and logs. Review and pin the corresponding
    public key in the application. Publish the release manifest only for a
    reviewed, final, Windows x64 artifact; any platform signing happens first.
-2. Test the Windows replacement operation before wiring the launcher. It
-   marks the staged file as from the internet, requires WinVerifyTrust to
-   accept Authenticode, and uses ReplaceFileW with a recovery destination.
-   It never starts either executable. A file in use is a refusal, not a
-   reason to kill a process. Do not execute a download where normal launch
-   is blocked, and do not treat an Ed25519 signature as a Defender verdict.
+2. Run Build.ps1 with the actual three-part release version and the trusted
+   public key (not the signing seed) using its Version and ReleasePublicKey
+   parameters. Include Occupant-updater.exe in the initial ZIP alongside
+   Occupant.exe. Future downloadable binaries keep the same public key.
+   The manual-launch flow verifies the release signature, marks the staged
+   file as from the internet, and uses ReplaceFileW with a recovery destination.
+   It never starts either executable. A separate, unused unattended primitive
+   additionally requires WinVerifyTrust. The release signature is not a
+   Defender verdict or a reason to bypass Windows security.
 3. On live Windows, test opt-in, failed verification, file-in-use, interruption
    and rollback. Ensure startup still names the intended copy and existing user
    state is intact. Do not enable unattended installation before this test.

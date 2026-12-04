@@ -111,6 +111,7 @@ func (a *application) menu() {
 	default:
 		item(menuStartWithWindows, "Start with Windows", true)
 	}
+	a.addUpdateMenu(item, sep)
 	item(menuExit, "Evict occupant (quit)", true)
 	pSetFG.Call(a.host)
 	choice, _, _ := pMenuTrack.Call(h, 0x102, coord(p.X), coord(p.Y), 0, a.host, 0)
@@ -295,6 +296,16 @@ func (a *application) menu() {
 				a.alert("Removed the Windows sign-in entry. He's still running for now.")
 			}
 		}
+	case menuUpdateChecks:
+		a.m.UpdateChecks = !a.m.UpdateChecks
+		if a.m.UpdateChecks {
+			a.checkForRelease()
+		}
+		a.persist()
+	case menuUpdateCheck:
+		a.checkForRelease()
+	case menuInstallOnQuit:
+		a.installOnQuit()
 	case menuExit:
 		pDestroy.Call(a.host)
 	}

@@ -74,6 +74,7 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [ ] Verify Windows sign-in, opt-out, and moving the portable app in a live Windows pass.
 - [x] Implement the bounded signed GitHub Releases feed and non-executable staging with test keys.
 - [x] Implement the offline Windows replacement and backup path; cover failure and recovery with fixtures.
+- [x] Add opt-in release checks and an explicit Install on quit action that never starts a download.
 - [ ] Provision the production signing key and verify the Windows installation, recovery and release workflow before enabling updates. See [signed updates](UPDATE-RELEASES.md).
 
 ## Windows test status

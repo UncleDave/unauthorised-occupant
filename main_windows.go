@@ -68,6 +68,9 @@ const (
 	menuGitHubArm
 	menuGitHubDisarm
 	menuStartWithWindows
+	menuUpdateChecks
+	menuUpdateCheck
+	menuInstallOnQuit
 	menuExit
 )
 const answerBase = 200
@@ -111,6 +114,7 @@ type scene struct {
 }
 
 type application struct {
+	update                                                           updateState
 	quietCache                                                       quietLookup
 	dpiProbe, replyFont                                              uintptr
 	probeBounds                                                      rect
@@ -449,6 +453,7 @@ func (a *application) pause(p bool) {
 	pTray.Call(1, uintptr(unsafe.Pointer(a.notify())))
 }
 func (a *application) tick() {
+	a.updateTick()
 	if !a.trayOK && time.Now().After(a.trayNext) {
 		a.addTray()
 	}

@@ -37,7 +37,7 @@ type Memory struct {
 	LastAction, LastName, LastWebsite        string
 	Case, Horses, Chapter                    int
 	PRClosed, SurpriseNudges, SurpriseCloses bool
-	DesktopEvidence                          bool
+	DesktopEvidence, UpdateChecks            bool
 }
 
 var questions = map[string]struct {

@@ -119,3 +119,24 @@ func restoreWindowsExecutable(backup, current string) error {
 	}
 	return nil
 }
+
+// InstallOnQuitWindows is for an explicitly accepted update, not background
+// self-restarts. The signed release is checked again by applyOffline, the
+// Internet zone marker is mandatory, and neither executable is launched here.
+// Windows performs its usual checks when the owner opens the new copy.
+func (r Release) InstallOnQuitWindows(dir string, verifiedBinary []byte, expectedOld string) (InstallResult, error) {
+	return r.applyOffline(dir, verifiedBinary, installOps{
+		tagInternet: markInternetFile,
+		trustedByWindows: func(string) error {
+			return nil // No publisher preflight in the manual-launch flow.
+		},
+		replace: func(current, candidate, backup string) error {
+			digest, err := LocalExecutableDigest(current)
+			if err != nil || digest != expectedOld {
+				return fmt.Errorf("the installed executable changed since the update was accepted")
+			}
+			return replaceWindowsExecutable(current, candidate, backup)
+		},
+		restore: restoreWindowsExecutable,
+	})
+}
