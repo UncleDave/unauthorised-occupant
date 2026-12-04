@@ -24,7 +24,7 @@ var agendas = map[string]agenda{
 		[]Event{{Kind: "hat", Text: "If asked, this is my original head."}, {Kind: "peek"}, {Kind: "speak", Text: "I haven't been over there for years."}},
 	},
 	"livestock": {
-		[]Event{{Kind: "speak", Text: "Have you ever heard something large clear its throat?"}, {Kind: "horse", Text: "A correction has been made to the horse register."}, {Kind: "memo", Arg: "agenda-livestock", Text: "There are no longer grounds to search the premises."}},
+		[]Event{{Kind: "speak", Text: "Have you ever heard something large clear its throat?"}, {Kind: "horse", Text: "A correction has been made to the horse register."}, {Kind: "speak", Text: "Ian ate a ream. We no longer do double-sided."}},
 		[]Event{{Kind: "silent"}, {Kind: "speak", Text: "The noise was listed explicitly in the survey."}, {Kind: "peek"}},
 	},
 }

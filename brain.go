@@ -37,6 +37,7 @@ type Memory struct {
 	LastAction, LastName, LastWebsite        string
 	Case, Horses, Chapter                    int
 	PRClosed, SurpriseNudges, SurpriseCloses bool
+	DesktopEvidence                          bool
 }
 
 var questions = map[string]struct {
@@ -306,8 +307,8 @@ func (m *Memory) recordAnswer(val string, now time.Time, r *rand.Rand) bool {
 		e = Event{Kind: "speak", Text: "Your application has been received. No application was necessary.", At: at}
 		f = Event{Kind: "memo", Arg: "avian", Text: "Preliminary ruling issued. Your statement about the goose has been entered into evidence.", At: after}
 	case "livestock":
-		e = Event{Kind: "horse", Text: "This is the maximum number of horses we can presently account for.", At: at}
-		f = Event{Kind: "memo", Arg: "livestock", Text: "The livestock are no longer in this jurisdiction.", At: after}
+		e = Event{Kind: "horse", Arg: horseWitness, At: at}
+		f = Event{Kind: "speak", Arg: horsePrinter, Text: "Ian has a paper jam. The paper is hay.", At: after}
 	case "department":
 		e = Event{Kind: "speak", Text: "Your department has been founded in error.", At: at}
 		f = Event{Kind: "memo", Arg: "department", Text: "Your department has been asked to justify its continued existence.", At: after}

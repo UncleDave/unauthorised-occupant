@@ -57,6 +57,8 @@ const (
 	menuTryFile
 	menuTryPR
 	menuTryWebsite
+	menuTryHorse
+	menuDesktopEvidence
 	menuTryQuestion
 	menuTryMeasure
 	menuRehearseBean
@@ -125,7 +127,7 @@ type application struct {
 	restartMsg                                                       uint32
 	hotkey, moveHotkey, inMenu, busy, showBubble, hiding, tallOffice bool
 	scene                                                            *scene
-	frame                                                            int
+	frame, horseGait                                                 int
 	currentText, style, hat                                          string
 	visualWidth, visualHeight                                        int32
 	armed                                                            *arm
@@ -657,6 +659,13 @@ func (a *application) playOn(e Event, guard bool, target *arm, display displayCh
 	a.showBubble = false
 	a.hiding = false
 	a.currentText = e.Text
+	if e.Kind == "horse" {
+		answer := ""
+		if e.Arg == horseWitness {
+			answer = a.m.Answers["livestock"]
+		}
+		a.currentText = horsePremise(answer)
+	}
 	a.style = e.Kind
 	a.frame = 0
 	a.animate()
@@ -712,6 +721,9 @@ func (a *application) animate() {
 	if s.event.Kind == "chase" {
 		hold = 0.07
 	}
+	if s.event.Kind == "horse" {
+		hold = horseHold
+	}
 	if s.event.Kind == "measure" || s.event.Kind == "peek" {
 		hold = 2.1
 	}
@@ -757,6 +769,9 @@ func (a *application) animate() {
 		if !s.fullscreenVisit {
 			a.execute(s)
 		}
+	}
+	if s.event.Kind == "horse" && s.arrived {
+		a.animateHorse(s, t-enter)
 	}
 	answerable := s.arrived && t < enter+hold && s.event.Kind == "ask" && a.m.Question != ""
 	if answerable && a.reply == 0 && a.replyID == "" {
@@ -902,12 +917,12 @@ func (a *application) execute(s *scene) {
 		}
 		a.writeOffice(fmt.Sprintf("THE_SECOND_SKY_%03d.txt", j), b.String())
 	case "horse":
-		if a.m.Horses > 0 {
-			a.m.Horses--
+		if a.m.bookHorse(e) {
+			a.persist()
 		}
-		a.persist()
-		if a.m.Office {
-			a.showHorse(false)
+	case "speak":
+		if e.Arg == horsePrinter {
+			a.leavePrinterReport()
 		}
 	case "pr":
 		a.m.PRClosed = true

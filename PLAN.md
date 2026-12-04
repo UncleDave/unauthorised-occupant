@@ -63,6 +63,9 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] Measure the visible app window, not the taskbar or tray overflow. Stop if that window moves or closes.
 - [ ] Recheck the tape placement through the tray on Windows at different display scales.
 - [x] Rotate the distressing website rehearsal across fixed pages instead of always opening Goose.
+- [x] Give the livestock answer a visible delayed payoff; the rehearsal does not consume any horses.
+- [x] Offer opt-in, collision-safe Desktop evidence for the follow-up, with no writes to existing files.
+- [ ] Verify the horse scene, delayed callback, and optional Desktop placement on live Windows.
 - [x] Add an opt-in per-user sign-in entry for the current executable, removable from the tray.
 - [ ] Verify Windows sign-in, opt-out, and moving the portable app in a live Windows pass.
 - [ ] Choose a private update channel, verify signed artifacts, and test updating without losing state or bypassing Windows security.

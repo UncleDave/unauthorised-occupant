@@ -146,3 +146,17 @@ original PC's policy.
       it should not appear. Move the portable copy and verify enabling from the
       new folder starts the new copy. Do not change Defender or startup policy
       if Windows rejects the executable.
+
+## Livestock witness and Desktop evidence
+
+- [ ] Run **Rehearse: no horses present** with a normal window in focus.
+      Check that a horse passes while the resident is talking, then the
+      line changes. It must not steal focus or take clicks. Check that the
+      horse register doesn't change and that pause hides both actors.
+- [ ] Answer the livestock question and use **Play next promised callback
+      now** after restart. Check that he reuses the answer. Play the follow-up
+      with Desktop evidence off and verify no Desktop file is written.
+- [ ] Repeat on a disposable profile with **Allow occasional evidence on
+      Desktop** on. The follow-up should leave one OCCUPANT text file on the
+      Windows Desktop, without changing an existing file of the same name.
+      Remove the generated file manually and turn the option off afterwards.

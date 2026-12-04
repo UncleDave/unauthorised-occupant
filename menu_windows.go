@@ -82,6 +82,7 @@ func (a *application) menu() {
 	item(menuActionLog, "Review consequential actions", true)
 	item(menuLatest, "Read latest office document", plainFile(a.m.LastAction))
 	item(menuHorse, "Show remaining horses", true)
+	item(menuDesktopEvidence, toggle(a.m.DesktopEvidence, "Stop leaving evidence on Desktop", "Allow occasional evidence on Desktop…"), true)
 	item(menuOpenBait, "Open Bait folder", true)
 	item(menuOpenStash, "Open Stash folder", true)
 	item(menuRecover, "Return all confiscated files", len(items(a.data, "Stash")) > 0)
@@ -98,6 +99,7 @@ func (a *application) menu() {
 		item(menuGitHubArm, "Arm one disposable GitHub draft…", !a.githubBusy && a.githubArmed == nil && !a.m.Rehearsal && !a.m.Paused)
 		item(menuGitHubDisarm, "Disarm GitHub prank", a.githubBusy || a.githubArmed != nil)
 	}
+	item(menuTryHorse, "Rehearse: no horses present", live)
 	item(menuTryWebsite, "Rehearse: a distressing website", live && a.m.Browser)
 	sep()
 	startup, startupErr := startupRegistered()
@@ -248,6 +250,11 @@ func (a *application) menu() {
 		a.showMemo("Register of consequential actions", memo, true, false)
 	case menuHorse:
 		a.showHorse(true)
+	case menuDesktopEvidence:
+		if a.m.DesktopEvidence || messageBox(a.host, appName, "Allow rare, new Occupant text files directly on your Windows Desktop? Existing files won't be changed. If your Desktop is synced, these files may sync too.", 0x00000124) == 6 {
+			a.m.DesktopEvidence = !a.m.DesktopEvidence
+			a.persist()
+		}
 	case menuRecover:
 		var failed []string
 		for _, n := range items(a.data, "Stash") {
@@ -272,6 +279,10 @@ func (a *application) menu() {
 		a.cancelGitHub()
 	case menuTryPR:
 		a.play(Event{Kind: "pr", Text: "The code is fine. I object to the circumstances under which it was written."}, false, nil)
+	case menuTryHorse:
+		if live {
+			a.play(Event{Kind: "horse", Arg: horsePreview}, false, nil)
+		}
 	case menuTryWebsite:
 		a.play(pickWebsiteRehearsal(a.rand, a.m.LastWebsite), false, nil)
 	case menuStartWithWindows:

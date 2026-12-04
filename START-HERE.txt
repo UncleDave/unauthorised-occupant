@@ -21,6 +21,11 @@ Field release 0.7 | Windows 10/11, 64-bit Intel or AMD
    by default, applies only to your account, and needs no administrator
    access. Remove the entry from the tray before moving or deleting the app.
    Windows Startup apps can independently disable it.
+5. Try "Rehearse: no horses present" for a preview that doesn't alter the
+   livestock register. "Allow occasional evidence on Desktop" is optional
+   and off by default. It leaves only new OCCUPANT text files for particular
+   scenes, never replaces or removes files, and respects your Desktop's sync
+   settings. Delete generated test pages yourself if you don't want them.
 
 The sprite, bubbles and bean follow the selected monitor's Windows display
 scale. The bean follows the active window's monitor. Only the painted bean

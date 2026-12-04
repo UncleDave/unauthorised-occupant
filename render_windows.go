@@ -85,6 +85,12 @@ func (a *application) paint(h uintptr) {
 	switch h {
 	case a.bean:
 		a.paintBean(draw)
+	case a.secondary:
+		if a.scene != nil && a.scene.event.Kind == "horse" {
+			paintHorse(draw, a.horseGait)
+		} else {
+			a.paintCreature(draw, logical, true)
+		}
 	default:
 		a.paintCreature(draw, logical, h == a.secondary)
 	}
