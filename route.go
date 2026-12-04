@@ -19,27 +19,39 @@ func answeredQuestionHold(entrance, answeredAt float64) float64 {
 	return max(0, answeredAt-entrance) + .75
 }
 
+const tapeHandX = 57 // from the actor's route coordinate to the tape case
+
 type tapeWalk struct {
-	start, end int32
-	walk       float64
+	start, end, hook, hand int32
+	walk                   float64
 }
 
 func makeTapeWalk(windowL, windowR, workL, workR int32, scale uiScale) (tapeWalk, bool) {
 	d := scale.px
-	left := max(workL+d(5), windowL+d(10)-d(49))
-	right := min(workR-d(77), windowR-d(10)-d(49))
-	width := right - left
+	// Fix the hook to the first visible edge, independently of where the
+	// character can stand. The case can overhang the tape on a narrow edge.
+	hook := max(windowL, workL+d(2))
+	hand := d(tapeHandX)
+	start := max(workL, hook-hand)
+	end := min(workR-d(77), windowR-d(2)-hand)
+	width := end - start
 	if width < d(95) {
 		return tapeWalk{}, false
 	}
 	run := min(4.7, max(2.2, float64(scale.units(width))/330))
-	return tapeWalk{left, right, run}, true
+	return tapeWalk{start, end, hook, hand, run}, true
+}
+
+// Keep the layered surface the same size during extension and retraction.
+// A newly exposed part of a resized layered window can flash before WM_PAINT.
+func (w tapeWalk) overlay(work displayBox, s uiScale) (left, right int32) {
+	return max(work.left, min(w.start, w.hook-s.px(2))), min(work.right, w.end+s.px(105))
 }
 
 func (w tapeWalk) duration() float64 { return .35 + w.walk + .55 + .48 }
 
 func (w tapeWalk) frame(t float64) (actor, anchor int32, visible, walking bool) {
-	actor, anchor = w.start, w.start
+	actor, anchor = w.start, w.hook
 	switch {
 	case t < 0:
 		return actor, anchor, false, false
@@ -52,9 +64,9 @@ func (w tapeWalk) frame(t float64) (actor, anchor int32, visible, walking bool) 
 		return w.end, anchor, true, false
 	case t < w.duration():
 		f := (t - .35 - w.walk - .55) / .48
-		return w.end, w.start + int32(float64(w.end-w.start)*f), true, false
+		return w.end, w.hook + int32(float64(w.end+w.hand-w.hook)*f), true, false
 	default:
-		return w.end, w.end, false, false
+		return w.end, w.end + w.hand, false, false
 	}
 }
 

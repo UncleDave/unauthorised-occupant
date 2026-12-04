@@ -1,5 +1,5 @@
 AN UNAUTHORISED OCCUPANT
-Field release 0.8 | Windows 10/11, 64-bit Intel or AMD
+Field release 0.8.1 | Windows 10/11, 64-bit Intel or AMD
 
 1. Extract the entire ZIP to a normal folder. Run Occupant.exe. No installer,
    admin access, account, API key, or separate runtime is required.

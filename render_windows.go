@@ -143,7 +143,7 @@ func (a *application) paintCreature(dc uintptr, b rect, impostor bool) {
 		drawText(dc, a.currentText, rect{18, off + 30, b.R - 18, off + 81}, -17, 500, 0x10|0x800)
 	}
 	if a.scene != nil && a.scene.tapeVisible && !impostor {
-		end := x + 49
+		end := x + tapeHandX - 8
 		anchor := min(end, a.scene.tapeAnchor)
 		fill(dc, rect{anchor, y + 31, end + 4, y + 37}, rgb(51, 34, 32))
 		fill(dc, rect{anchor, y + 32, end + 4, y + 36}, rgb(248, 192, 87))

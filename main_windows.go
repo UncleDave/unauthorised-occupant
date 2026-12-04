@@ -134,7 +134,7 @@ type application struct {
 	scene                                                            *scene
 	frame, horseGait                                                 int
 	currentText, style, hat                                          string
-	visualWidth, visualHeight                                        int32
+	spriteBox                                                        rect
 	armed                                                            *arm
 	undo                                                             *moved
 	screenFG, measureFG                                              uintptr
@@ -278,26 +278,6 @@ func (a *application) initWindows() error {
 	}
 	a.positionBean()
 	return nil
-}
-func (a *application) makeIcon() uintptr {
-	var and [128]byte
-	for i := range and {
-		and[i] = 255
-	}
-	var pix [1024]uint32
-	for y := range 32 {
-		for x := range 32 {
-			c, ok := trayPixel(x, y)
-			if !ok {
-				continue
-			}
-			yy := 31 - y
-			and[yy*4+x/8] &= ^byte(0x80 >> uint(x%8))
-			pix[yy*32+x] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255)
-		}
-	}
-	h, _, _ := pCreateIcon.Call(a.instance, 32, 32, 1, 32, uintptr(unsafe.Pointer(&and[0])), uintptr(unsafe.Pointer(&pix[0])))
-	return h
 }
 func (a *application) notify() *notifyIcon {
 	n := &notifyIcon{Size: uint32(unsafe.Sizeof(notifyIcon{})), HWND: a.host, ID: 1, Flags: 1 | 2 | 4, Callback: wmTray, Icon: a.ticon}
@@ -595,15 +575,15 @@ func (a *application) play(e Event, guard bool, target *arm) {
 	if a.blockedHere(fg) {
 		return
 	}
-	m := displayChoice{info: monitorOf(fg)}
+	m := monitorChoiceOf(fg)
 	var measurement measurementTarget
 	if e.Kind == "measure" {
 		if window, ok := a.measurementWindow(fg); ok {
 			measurement = window
-			m.info = monitorOf(window.hwnd)
+			m = monitorChoiceOf(window.hwnd)
 		}
 	}
-	if guard && target == nil && e.Arg != "bean-poke" && canRoam(e.Kind) && a.rand.Intn(3) == 0 {
+	if guard && target == nil && measurement.hwnd == 0 && e.Arg != "bean-poke" && canRoam(e.Kind) && a.rand.Intn(3) == 0 {
 		if other, ok := a.otherDisplay(fg, rect{}); ok {
 			m = other
 		}
@@ -682,6 +662,7 @@ func (a *application) playOn(e Event, guard bool, target *arm, display displayCh
 func (a *application) finishScene() {
 	a.closeReply()
 	a.scene = nil
+	a.spriteBox = rect{}
 	pKillTimer.Call(a.host, animTimer)
 	pShow.Call(a.sprite, swHide)
 	pShow.Call(a.secondary, swHide)
@@ -802,9 +783,10 @@ func (a *application) animate() {
 	if a.showBubble {
 		px = max(s.work.L, min(x-d(20), s.work.R-w))
 	} else if s.tapeVisible {
-		px = min(anchor, x)
-		w = min(s.work.R-px, x-px+d(105))
-		s.tapeAnchor = s.scale.units(anchor-px) + 57
+		var right int32
+		px, right = s.tape.overlay(s.work.box(), s.scale)
+		w = right - px
+		s.tapeAnchor = s.scale.units(anchor - px)
 	}
 	s.actorX = s.scale.units(x-px) + 8
 	py := y - h + d(83) - bob
@@ -812,30 +794,37 @@ func (a *application) animate() {
 	if s.bubbleBelow {
 		py = y - d(2) - bob
 	}
-	// Entry/exit coordinates may lie on a neighboring screen. Hide that
-	// portion of a roaming path rather than ever drawing across a seam.
-	if s.display.handle != 0 && !s.display.info.Bounds.box().contains((rect{px, py, px + w, py + h}).box()) {
-		pShow.Call(a.sprite, swHide)
-		return
-	}
-	a.visualWidth = w
-	a.visualHeight = h
-	pPosition.Call(a.sprite, ^uintptr(0), coord(px), coord(py), coord(w), coord(h), noActivate)
-	if !yes(pVisible, a.sprite) {
-		pShow.Call(a.sprite, swNoActivate)
-	}
-	pInvalidate.Call(a.sprite, 0, 0)
+	// Keep any window on the scene's own monitor, even for the ordinary
+	// foreground scene, and even when the chase starts off-screen.
 	if s.event.Kind == "chase" {
 		dx := d(105)
 		if s.left {
 			dx = -d(105)
 		}
-		pPosition.Call(a.secondary, ^uintptr(0), coord(x+dx), coord(y-d(15)), coord(d(105)), coord(d(91)), noActivate)
-		if !yes(pVisible, a.secondary) {
-			pShow.Call(a.secondary, swNoActivate)
-		}
-		pInvalidate.Call(a.secondary, 0, 0)
+		a.placeSceneOverlay(s, a.secondary, rect{x + dx, y - d(15), x + dx + d(105), y - d(15) + d(91)})
 	}
+	a.placeSceneOverlay(s, a.sprite, rect{px, py, px + w, py + h})
+}
+
+func (a *application) placeSceneOverlay(s *scene, h uintptr, bounds rect) {
+	if !overlayOnDisplay(s.display.info.Bounds.box(), bounds.box()) {
+		pShow.Call(h, swHide)
+		return
+	}
+	if h != a.sprite || bounds != a.spriteBox {
+		pPosition.Call(h, ^uintptr(0), coord(bounds.L), coord(bounds.T), coord(bounds.w()), coord(bounds.h()), noActivate)
+		if h == a.sprite {
+			a.spriteBox = bounds
+		}
+	}
+	pInvalidate.Call(h, 0, 0)
+	if !yes(pVisible, h) {
+		pShow.Call(h, swNoActivate)
+		pUpdateWindow.Call(h)
+	} else if h == a.sprite && s.tapeVisible {
+		pUpdateWindow.Call(h)
+	}
+
 }
 func (a *application) execute(s *scene) {
 	if a.m.Paused || a.blockedHere(a.desktopForeground()) {

@@ -68,11 +68,13 @@ var (
 	pUnregHot     = win(user32, "UnregisterHotKey")
 	pLoadCursor   = win(user32, "LoadCursorW")
 	pLoadIcon     = win(user32, "LoadIconW")
-	pCreateIcon   = win(user32, "CreateIcon")
+	pIconIndirect = win(user32, "CreateIconIndirect")
+	pSysMetrics   = win(user32, "GetSystemMetrics")
 	pDestroyIcon  = win(user32, "DestroyIcon")
 	pBegin        = win(user32, "BeginPaint")
 	pEnd          = win(user32, "EndPaint")
 	pInvalidate   = win(user32, "InvalidateRect")
+	pUpdateWindow = win(user32, "UpdateWindow")
 	pFill         = win(user32, "FillRect")
 	pDraw         = win(user32, "DrawTextW")
 	pShell        = win(shell32, "ShellExecuteW")
@@ -86,6 +88,8 @@ var (
 	pFont         = win(gdi32, "CreateFontW")
 	pDC           = win(gdi32, "CreateCompatibleDC")
 	pBitmap       = win(gdi32, "CreateCompatibleBitmap")
+	pDIBSection   = win(gdi32, "CreateDIBSection")
+	pMaskBitmap   = win(gdi32, "CreateBitmap")
 	pDelDC        = win(gdi32, "DeleteDC")
 	pBlt          = win(gdi32, "BitBlt")
 )
@@ -179,8 +183,10 @@ func winRect(h uintptr) (rect, bool) {
 	ok, _, _ := pGetRect.Call(h, uintptr(unsafe.Pointer(&r)))
 	return r, ok != 0 && r.w() > 0 && r.h() > 0
 }
-func cursorPoint() point { var p point; pGetCursor.Call(uintptr(unsafe.Pointer(&p))); return p }
-func monitorOf(h uintptr) monitorInfo {
+func cursorPoint() point              { var p point; pGetCursor.Call(uintptr(unsafe.Pointer(&p))); return p }
+func monitorOf(h uintptr) monitorInfo { return monitorChoiceOf(h).info }
+
+func monitorChoiceOf(h uintptr) displayChoice {
 	var m uintptr
 	if h != 0 {
 		m, _, _ = pMonitor.Call(h, 2)
@@ -190,9 +196,9 @@ func monitorOf(h uintptr) monitorInfo {
 		m, _, _ = pMonitorPoint.Call(uintptr(packed), 2)
 	}
 	if info, ok := readMonitor(m); ok {
-		return info
+		return displayChoice{m, info}
 	}
-	return monitorInfo{Bounds: rect{0, 0, 1024, 768}, Work: rect{0, 0, 1024, 720}}
+	return displayChoice{info: monitorInfo{Bounds: rect{0, 0, 1024, 768}, Work: rect{0, 0, 1024, 720}}}
 }
 func readMonitor(h uintptr) (monitorInfo, bool) {
 	info := monitorInfo{Size: uint32(unsafe.Sizeof(monitorInfo{}))}

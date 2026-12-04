@@ -78,6 +78,12 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [x] Add a manually triggered signing workflow that only creates test candidates and cannot publish releases.
 - [ ] Provision the production signing key and verify the Windows installation, recovery and release workflow before enabling updates. See [signed updates](UPDATE-RELEASES.md).
 
+## v0.8.1: tape and tray polish
+
+- [x] Anchor the tape independently to the visible window edge and keep its paint surface fixed through the walk.
+- [x] Stop either sprite at the scene's monitor boundary; draw an upright, close-up tray portrait at the system's small icon size.
+- [ ] Verify the black flash, monitor exits, and tray recognition on a Windows desktop. See [the smoke checklist](WINDOWS-SMOKE.md#v081-measuring-seams-and-tray-recognition).
+
 ## Windows test status
 
 The first v0.2 launch was blocked by Defender's executable reputation rule

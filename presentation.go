@@ -67,41 +67,44 @@ func layoutReplyControls(width int32, choices int) replyControls {
 	return controls
 }
 
-// Authored at the smallest common tray size, then each cell is doubled
-// for CreateIcon. The light edge keeps his teal hat visible on dark bars.
+// Face-first tray portrait, authored at native 16px with no tiny highlights
+// or body detail. Square eyes, wide brim and pale chin read at a glance.
 var trayGlyph = [...]string{
 	"................",
-	".....LLLL.......",
-	"....LHHHhL......",
-	"...LHHHHhhL.....",
-	"..LHHHHHHhhL....",
-	".LHHHHHHHHhhLL..",
-	".LKKKKKKKKKKKLL.",
-	"..LLKssssKLLL...",
-	"...KsWssWsK.....",
-	"...KsKssKsK.....",
-	"...KssssSsK.....",
-	"...KKssSSKK.....",
-	"....KssSSK......",
-	".....KKKK.......",
-	"................",
+	".....KKKKKK.....",
+	"....KHHHHhhK....",
+	"...KHHHHHHhhK...",
+	"...KHHHHHHHhK...",
+	".KKKKKKKKKKKKKK.",
+	".KhhhhhhhhhhhhK.",
+	".KKKKKKKKKKKKKK.",
+	"..KsssWsssWssK..",
+	"..KssWWssWWsSK..",
+	"..KssKKssKKsSK..",
+	"..KssssssssSSK..",
+	"...KssKKKsSSK...",
+	"...KssssSSSK....",
+	"....KKKKKKK.....",
 	"................",
 }
 
 var trayPalette = map[byte]uint32{
-	'L': 0x008ec6ad, // rim mint
-	'H': 0x00485c24, // dark teal
-	'h': 0x006e8848,
-	'K': 0x00312b1c,
-	's': 0x00a3dac1, // face mint
-	'S': 0x007db18f,
-	'W': 0x00dcfaff,
+	'H': 0x003e6852,
+	'h': 0x0075a482,
+	'K': 0x001d2b24,
+	's': 0x00b8e4b7,
+	'S': 0x008fba8f,
+	'W': 0x00fff7dc,
 }
 
-func trayPixel(x, y int) (uint32, bool) {
-	if x < 0 || y < 0 || x >= 32 || y >= 32 {
-		return 0, false
+func trayBitmap(size int) []uint32 {
+	pix := make([]uint32, size*size)
+	for y := range size {
+		for x := range size {
+			if rgb, ok := trayPalette[trayGlyph[y*16/size][x*16/size]]; ok {
+				pix[y*size+x] = 0xff000000 | rgb
+			}
+		}
 	}
-	color, opaque := trayPalette[trayGlyph[y/2][x/2]]
-	return color, opaque
+	return pix
 }

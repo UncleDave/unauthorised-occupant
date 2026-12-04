@@ -29,3 +29,7 @@ func canRoam(kind string) bool {
 		return false
 	}
 }
+
+func overlayOnDisplay(display, overlay displayBox) bool {
+	return overlay.right > overlay.left && overlay.bottom > overlay.top && display.contains(overlay)
+}

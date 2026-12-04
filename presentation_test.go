@@ -74,22 +74,22 @@ func TestTrayGlyphHasSeparateEyesAndTransparentCorners(t *testing.T) {
 			t.Fatalf("row %d does not fill 16 pixels", y)
 		}
 	}
-	for _, p := range [][2]int{{0, 0}, {31, 31}, {-1, 0}, {0, 32}} {
-		if _, ok := trayPixel(p[0], p[1]); ok {
-			t.Fatal("corner or out-of-bounds pixel should be transparent")
-		}
+	pix := trayBitmap(16)
+	opaque := func(k byte) uint32 { return 0xff000000 | trayPalette[k] }
+	if pix[0] != 0 || pix[255] != 0 {
+		t.Fatal("corners should be transparent")
 	}
-	for _, x := range []int{5, 8} {
-		for _, dx := range []int{0, 1} {
-			c, ok := trayPixel(2*x+dx, 16)
-			if !ok || c != trayPalette['W'] {
-				t.Fatal("each eye should survive direct half scaling")
-			}
-		}
+	at := func(x, y int) uint32 { return pix[y*16+x] }
+	if at(6, 3) != opaque('H') || at(6, 14) != opaque('K') {
+		t.Fatal("hat should be above the chin in the top-down bitmap")
 	}
-	c, ok := trayPixel(12, 16)
-	if !ok || c != trayPalette['s'] {
-		t.Fatal("there should be skin separating the highlights")
+	if at(5, 10) != opaque('K') || at(9, 10) != opaque('K') || at(7, 10) != opaque('s') {
+		t.Fatal("there should be two dark eyes with pale skin between them")
+	}
+	for _, size := range []int{20, 24, 32, 48} {
+		if got := trayBitmap(size); len(got) != size*size || got[0] != 0 || got[size*size-1] != 0 {
+			t.Fatalf("bad scaled tray image at %d pixels", size)
+		}
 	}
 }
 

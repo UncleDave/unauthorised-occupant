@@ -171,3 +171,16 @@ original PC's policy.
 - [ ] Check the actual-size tray portrait on light and dark taskbars, including
       overflow. On an ordinary visit the two eyes should read separately at
       normal scale; confirm blink, silhouette and click-through still work.
+
+
+## v0.8.1 measuring, seams, and tray recognition
+
+- [ ] Rehearse measuring a normal window at 100% and mixed DPI. The hook
+      starts at the left edge, stays there during extension, and reels into
+      the case at the far end. Watch the space just to his right for flashes.
+      Repeat on a maximized window where he cannot stand outside the frame.
+- [ ] Watch both sides of the seam as he leaves an ordinary visit and as he
+      leaves a chase; neither character should take steps on the other screen.
+      Check both a display left of primary and one right of primary if possible.
+- [ ] Check the larger face in the tray at its actual size. The wide hat brim
+      should read above the two eyes against both light and dark taskbars.
