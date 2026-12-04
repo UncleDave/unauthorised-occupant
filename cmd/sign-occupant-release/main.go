@@ -52,11 +52,25 @@ func run(version, executable string, secret io.Reader, out io.Writer) error {
 }
 
 func main() {
-	if len(os.Args) != 3 {
-		fmt.Fprintln(os.Stderr, "usage: sign-occupant-release VERSION WINDOWS_X64_EXECUTABLE")
+	args := os.Args[1:]
+	var err error
+	switch {
+	case len(args) == 2 && args[0] == "--keygen":
+		var public string
+		public, err = writeNewSeedFile(args[1])
+		if err == nil {
+			fmt.Println(public)
+		}
+	case len(args) == 4 && args[0] == "--hex-seed":
+		err = signHexSeed(args[1], args[2], args[3], os.Stdin, os.Stdout)
+	case len(args) == 2:
+		err = run(args[0], args[1], os.Stdin, os.Stdout)
+	default:
+		fmt.Fprintln(os.Stderr, "usage: sign-occupant-release [--hex-seed PUBLIC_KEY] VERSION WINDOWS_X64_EXECUTABLE")
+		fmt.Fprintln(os.Stderr, "       sign-occupant-release --keygen NEW_PRIVATE_SEED_PATH")
 		os.Exit(2)
 	}
-	if err := run(os.Args[1], os.Args[2], os.Stdin, os.Stdout); err != nil {
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
