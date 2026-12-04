@@ -56,6 +56,10 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 
 ## v0.8 candidate: room to roam
 
+- [x] Give wrapped answer choices room for both lines and stack buttons on narrow displays.
+- [x] Separate the sprite's eyes and redraw his tray icon as a tiny teal-hatted portrait.
+- [ ] Verify native button wrapping and tray readability with the packaged build on Windows.
+
 - [x] Occasionally send ordinary ambient visits to a different display. Window-specific scenes stay with their targets.
 - [x] While fullscreen, allow only a silent, click-through visit on a separate display; no visit if there is no safe screen or the app is explicitly protected.
 - [ ] Verify fullscreen and borderless routing, no focus change, and mixed-DPI positioning on Windows.

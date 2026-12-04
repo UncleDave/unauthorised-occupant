@@ -14,8 +14,10 @@ func (a *application) openReply(s *scene) {
 	}
 	a.replyID = id // One attempt per visit; tray fallback if Windows refuses it.
 	d := s.scale.px
-	r := placeReplyScaled(s.work.L, s.work.T, s.work.R, s.work.B, s.target.X, s.target.Y, s.scale)
-	if r.width < d(260) || r.height < d(132) {
+	w := s.scale.units(min(d(416), s.work.w()))
+	controls := layoutReplyControls(w, len(q.choices))
+	r := placeReplyAtHeight(s.work.L, s.work.T, s.work.R, s.work.B, s.target.X, s.target.Y, s.scale, controls.height)
+	if r.width < d(260) || r.height < d(controls.height) {
 		a.currentText = q.text + " [Answer in the tray.]"
 		return
 	}
@@ -24,9 +26,8 @@ func (a *application) openReply(s *scene) {
 		a.currentText = q.text + " [Answer in the tray.]"
 		return
 	}
-	a.reply = h
+	a.reply, a.replyFooter = h, controls.footer
 	a.replyFont, _, _ = pFont.Call(coord(d(-15)), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(wide("Segoe UI"))))
-	w := s.scale.units(r.width)
 	complete := true
 	create := func(class, label string, id uintptr, x, y, w, height int32, extra uintptr) uintptr {
 		const wsChildVisible = 0x50010000 // WS_CHILD | WS_VISIBLE | WS_TABSTOP
@@ -50,9 +51,9 @@ func (a *application) openReply(s *scene) {
 		create("BUTTON", "File reply", 404, w-89, 84, 73, 31, 0)
 		a.replyHint = "Up to 60 characters. Saved on this PC."
 	} else {
-		bw := (w - 46) / int32(len(q.choices))
 		for i, choice := range q.choices {
-			create("BUTTON", choice, uintptr(401+i), 14+int32(i)*(bw+5), 84, bw, 30, 0x2000) // BS_MULTILINE
+			b := controls.buttons[i]
+			create("BUTTON", choice, uintptr(401+i), b.x, b.y, b.width, b.height, 0x2000) // BS_MULTILINE
 		}
 		a.replyHint = "You can also answer from the tray."
 	}
@@ -69,7 +70,7 @@ func (a *application) openReply(s *scene) {
 
 func (a *application) closeReply() {
 	h := a.reply
-	a.reply, a.replyEdit = 0, 0
+	a.reply, a.replyEdit, a.replyFooter = 0, 0, 0
 	a.replyID, a.replyHint = "", ""
 	if h != 0 {
 		pDestroy.Call(h)
@@ -142,5 +143,5 @@ func (a *application) paintReply() {
 	drawText(dc, "THE OCCUPANT  •  QUESTION", rect{14, 9, r.R - 14, 28}, -13, 700, 0x24)
 	pColor.Call(dc, uintptr(rgb(38, 32, 34)))
 	drawText(dc, questions[a.replyID].text, rect{14, 31, r.R - 14, 80}, -18, 600, 0x10|0x800)
-	drawText(dc, a.replyHint, rect{14, 119, r.R - 14, r.B}, -12, 400, 0x24)
+	drawText(dc, a.replyHint, rect{14, a.replyFooter, r.R - 14, r.B}, -12, 400, 0x24)
 }

@@ -25,8 +25,12 @@ func placeReply(left, top, right, bottom, actorX, actorY int32) replyLayout {
 }
 
 func placeReplyScaled(left, top, right, bottom, actorX, actorY int32, s uiScale) replyLayout {
+	return placeReplyAtHeight(left, top, right, bottom, actorX, actorY, s, 142)
+}
+
+func placeReplyAtHeight(left, top, right, bottom, actorX, actorY int32, s uiScale, height int32) replyLayout {
 	d := s.px
-	w, h := min(d(416), right-left), min(d(142), bottom-top)
+	w, h := min(d(416), right-left), min(d(height), bottom-top)
 	return replyLayout{
 		max(left, min(actorX-d(18), right-w)),
 		max(top, min(actorY-h-d(3), bottom-h)),
@@ -34,27 +38,70 @@ func placeReplyScaled(left, top, right, bottom, actorX, actorY int32, s uiScale)
 	}
 }
 
+type replyControls struct {
+	buttons        []replyLayout
+	footer, height int32
+}
+
+func layoutReplyControls(width int32, choices int) replyControls {
+	if choices < 1 {
+		return replyControls{footer: 119, height: 142}
+	}
+	const margin, gap, top, buttonHeight int32 = 14, 6, 84, 48
+	n := int32(choices)
+	w := (width - 2*margin - gap*(n-1)) / n
+	controls := replyControls{buttons: make([]replyLayout, choices)}
+	stack := w < 116
+	lastBottom := top + buttonHeight
+	for i := range controls.buttons {
+		if stack {
+			y := top + int32(i)*(buttonHeight+gap)
+			controls.buttons[i] = replyLayout{margin, y, width - 2*margin, buttonHeight}
+			lastBottom = y + buttonHeight
+		} else {
+			controls.buttons[i] = replyLayout{margin + int32(i)*(w+gap), top, w, buttonHeight}
+		}
+	}
+	controls.footer = lastBottom + 6
+	controls.height = controls.footer + 23
+	return controls
+}
+
+// Authored at the smallest common tray size, then each cell is doubled
+// for CreateIcon. The light edge keeps his teal hat visible on dark bars.
+var trayGlyph = [...]string{
+	"................",
+	".....LLLL.......",
+	"....LHHHhL......",
+	"...LHHHHhhL.....",
+	"..LHHHHHHhhL....",
+	".LHHHHHHHHhhLL..",
+	".LKKKKKKKKKKKLL.",
+	"..LLKssssKLLL...",
+	"...KsWssWsK.....",
+	"...KsKssKsK.....",
+	"...KssssSsK.....",
+	"...KKssSSKK.....",
+	"....KssSSK......",
+	".....KKKK.......",
+	"................",
+	"................",
+}
+
+var trayPalette = map[byte]uint32{
+	'L': 0x008ec6ad, // rim mint
+	'H': 0x00485c24, // dark teal
+	'h': 0x006e8848,
+	'K': 0x00312b1c,
+	's': 0x00a3dac1, // face mint
+	'S': 0x007db18f,
+	'W': 0x00dcfaff,
+}
+
 func trayPixel(x, y int) (uint32, bool) {
-	// Head-only badge: use the whole system slot, with a bright silhouette
-	// and large eyes that survive Explorer downsampling it to 16 px.
-	dx, dy := 2*x-31, 2*y-31
-	if dx*dx+dy*dy > 31*31 {
+	if x < 0 || y < 0 || x >= 32 || y >= 32 {
 		return 0, false
 	}
-	var c uint32 = 0x001d222c // warm yellow rim over dark teal
-	switch {
-	case dx*dx+dy*dy >= 25*25:
-		c = 0x0044caff
-	case y >= 9 && y < 13 && x >= 5 && x < 27:
-		c = 0x004fe8ff
-	case y >= 4 && y < 10 && x >= 10 && x < 22:
-		c = 0x0044caff
-	case y >= 16 && y < 22 && (x >= 9 && x < 14 || x >= 18 && x < 23):
-		c = 0x00ffffff
-	case y >= 13 && y < 25 && x >= 8 && x < 24:
-		c = 0x0053bf9a
-	case y >= 24 && y < 28 && x >= 12 && x < 20:
-		c = 0x0053bf9a
-	}
-	return c, true
+	color, opaque := trayPalette[trayGlyph[y/2][x/2]]
+	return color, opaque
 }

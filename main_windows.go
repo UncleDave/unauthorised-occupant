@@ -119,6 +119,7 @@ type application struct {
 	m                                                                Memory
 	reply, replyEdit                                                 uintptr
 	replyID, replyHint                                               string
+	replyFooter                                                      int32
 	nextStop                                                         int
 	hadStop                                                          bool
 	data                                                             string

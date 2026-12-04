@@ -39,16 +39,57 @@ func TestReplyPanelFitsAtMonitorEdges(t *testing.T) {
 	}
 }
 
-func TestTrayGlyphFillsSystemSlot(t *testing.T) {
-	for _, p := range [][2]int{{0, 0}, {31, 31}} {
-		if _, ok := trayPixel(p[0], p[1]); ok {
-			t.Fatal("corner should be transparent")
+func TestChoiceGeometryKeepsTwoLinesAndSeparateFooter(t *testing.T) {
+	for _, scale := range []uiScale{96, 120, 144, 192} {
+		for _, width := range []int32{260, 340, 416} {
+			p := layoutReplyControls(width, 3)
+			if len(p.buttons) != 3 {
+				t.Fatal("expected three native buttons")
+			}
+			last := p.buttons[2]
+			if width == 416 && p.buttons[0].y != last.y ||
+				width < 350 && p.buttons[0].y >= last.y {
+				t.Fatalf("wrong row arrangement at %d: %+v", width, p)
+			}
+			for i, b := range p.buttons {
+				if b.x < 14 || b.x+b.width > width-14 || b.y < 84 || b.height < 46 ||
+					scale.px(b.y)+scale.px(b.height) >= scale.px(p.footer) {
+					t.Fatalf("clipped button %d at width %d DPI %d: %+v", i, width, scale, b)
+				}
+			}
+			r := placeReplyAtHeight(-scale.px(width), -240, 0, 800, -5, 720, scale, p.height)
+			if r.x+r.width > 0 || r.y < -240 || r.y+r.height > 800 || r.height != scale.px(p.height) {
+				t.Fatalf("reply panel off screen: %+v", r)
+			}
 		}
 	}
-	rim, ok := trayPixel(16, 1)
-	eye, eyeOK := trayPixel(10, 18)
-	if !ok || !eyeOK || rim == eye {
-		t.Fatal("badge should have a visible rim and distinct eyes")
+	if typed := layoutReplyControls(416, 0); typed.footer != 119 || typed.height != 142 {
+		t.Fatal("typed reply changes unexpectedly")
+	}
+}
+
+func TestTrayGlyphHasSeparateEyesAndTransparentCorners(t *testing.T) {
+	for y, row := range trayGlyph {
+		if len(row) != 16 {
+			t.Fatalf("row %d does not fill 16 pixels", y)
+		}
+	}
+	for _, p := range [][2]int{{0, 0}, {31, 31}, {-1, 0}, {0, 32}} {
+		if _, ok := trayPixel(p[0], p[1]); ok {
+			t.Fatal("corner or out-of-bounds pixel should be transparent")
+		}
+	}
+	for _, x := range []int{5, 8} {
+		for _, dx := range []int{0, 1} {
+			c, ok := trayPixel(2*x+dx, 16)
+			if !ok || c != trayPalette['W'] {
+				t.Fatal("each eye should survive direct half scaling")
+			}
+		}
+	}
+	c, ok := trayPixel(12, 16)
+	if !ok || c != trayPalette['s'] {
+		t.Fatal("there should be skin separating the highlights")
 	}
 }
 
