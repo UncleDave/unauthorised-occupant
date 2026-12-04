@@ -89,7 +89,8 @@ func (a *application) menu() {
 	_, named := a.m.Answers["department"]
 	item(menuTryQuestion, "Rehearse: name a department", live && a.m.Question == "" && !named)
 	item(menuRehearseBean, "Rehearse: install a bean", live && !a.m.Bean)
-	item(menuTryMeasure, "Rehearse: measure the active window", live)
+	measureTarget, canMeasure := a.measurementWindow(focused)
+	item(menuTryMeasure, "Rehearse: measure the active window", live && canMeasure)
 	item(menuTryMemo, "Rehearse: incident report", live)
 	item(menuTryFile, "Rehearse: confiscate an exhibit", live)
 	item(menuTryPR, "Rehearse: close a fictional PR", live)
@@ -152,8 +153,9 @@ func (a *application) menu() {
 			a.play(Event{Kind: "bean", Text: "This corner is structurally unsound."}, false, nil)
 		}
 	case menuTryMeasure:
-		if live {
-			a.play(Event{Kind: "measure", Text: "The width remains under investigation."}, false, nil)
+		if live && canMeasure && measureTarget.stillInPlace() && !a.m.Paused && a.scene == nil && !a.blockedHere(measureTarget.hwnd) {
+			m := displayChoice{info: monitorOf(measureTarget.hwnd)}
+			a.playOn(Event{Kind: "measure", Text: "The width remains under investigation."}, false, nil, m, false, measureTarget)
 		}
 	case menuTryQuestion:
 		if _, named := a.m.Answers["department"]; live && a.m.Question == "" && !named && !a.blockedHere(a.desktopForeground()) {

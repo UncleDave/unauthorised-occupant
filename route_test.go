@@ -48,3 +48,35 @@ func TestTapeClipsToMonitorAndSkipsTinySpans(t *testing.T) {
 		t.Fatal("tiny span should not make a tape scene")
 	}
 }
+
+func TestMeasurementUsesVisibleWindowNotTaskbar(t *testing.T) {
+	work := displayBox{0, 0, 2048, 1114}
+	window := displayBox{466, 183, 1823, 868}
+	walk, y, ok := placeTapeWalk(window, work, baseDPI)
+	if !ok || y+36 != 188 || walk.start+57 != 484 || walk.end+57 != 1821 {
+		t.Fatalf("tape should track the browser frame: %+v, lineY %d, valid %v", walk, y+36, ok)
+	}
+	for _, shell := range []displayBox{{0, 1114, 2048, 1151}, {0, 1050, 2048, 1095}} {
+		if _, _, ok := placeTapeWalk(shell, work, baseDPI); ok {
+			t.Fatal("thin shell surface must not have a tape walk")
+		}
+	}
+	s := uiScale(144)
+	w, y, ok := placeTapeWalk(displayBox{-1700, -240, -100, 850}, displayBox{-1920, -180, 0, 900}, s)
+	if !ok || y+s.px(36) != -180+s.px(44) || w.start >= w.end {
+		t.Fatal("partially off-screen window must measure on the visible upper edge")
+	}
+}
+
+func TestMeasurementSeparatesTrayDesktopAndOrdinaryApps(t *testing.T) {
+	for class, want := range map[string]string{
+		"Shell_TrayWnd": "tray", "Shell_SecondaryTrayWnd": "tray",
+		"NotifyIconOverflowWindow": "tray", "TopLevelWindowForOverflowXamlIsland": "tray",
+		"Progman": "desktop", "WorkerW": "desktop",
+		"CabinetWClass": "window", "Chrome_WidgetWin_1": "window",
+	} {
+		if got := measurementSurface(class); got != want {
+			t.Errorf("%s is %s, want %s", class, got, want)
+		}
+	}
+}

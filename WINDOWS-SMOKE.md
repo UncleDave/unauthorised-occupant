@@ -44,6 +44,10 @@ original PC's policy.
       active window**. Verify that the hook stays at the first edge, the
       tape extends as he walks to the other edge, and retracts before he
       leaves. Confirm nothing about the window changes and repeat at high DPI.
+      Repeat from tray overflow with a non-maximised browser window, including
+      when the tray is on another display. Both tape endpoints should track the
+      app window, not the taskbar. Move or minimise the window mid-walk and
+      confirm the tape disappears.
 
 ## v0.5 defaults and window behavior
 

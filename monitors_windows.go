@@ -60,7 +60,7 @@ func (a *application) fullscreenVisit(now time.Time, fg uintptr, covered rect) {
 	pTray.Call(1, uintptr(unsafe.Pointer(a.notify())))
 	// Same interval as normal scenes, but many fullscreen intervals go unseen.
 	if a.rand.Intn(3) == 0 {
-		a.playOn(Event{Kind: "silent"}, false, nil, fg, m, true)
+		a.playOn(Event{Kind: "silent"}, false, nil, m, true, measurementTarget{})
 	}
 }
 

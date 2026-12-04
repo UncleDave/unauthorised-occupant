@@ -57,3 +57,30 @@ func (w tapeWalk) frame(t float64) (actor, anchor int32, visible, walking bool) 
 		return w.end, w.end, false, false
 	}
 }
+
+// These are the Windows shell surfaces that can grab the foreground during
+// tray interaction. The desktop itself must never become a tape target.
+func measurementSurface(class string) string {
+	switch class {
+	case "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland", "#32768":
+		return "tray"
+	case "", "Progman", "WorkerW":
+		return "desktop"
+	default:
+		return "window"
+	}
+}
+
+func placeTapeWalk(window, work displayBox, scale uiScale) (tapeWalk, int32, bool) {
+	d := scale.px
+	top, bottom := max(window.top, work.top), min(window.bottom, work.bottom)
+	// Reject surfaces too short to hold a line (most notably the taskbar).
+	// Keep the drawn tape on the visible upper edge of the target window.
+	// The renderer puts the line's center 36 logical pixels below actor Y.
+	lineY := max(top+d(5), work.top+d(44))
+	if bottom-top < d(64) || lineY >= bottom || lineY > work.bottom-d(10) {
+		return tapeWalk{}, 0, false
+	}
+	walk, ok := makeTapeWalk(window.left, window.right, work.left, work.right, scale)
+	return walk, lineY - d(36), ok
+}

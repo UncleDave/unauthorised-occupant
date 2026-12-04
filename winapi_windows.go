@@ -225,20 +225,24 @@ func fullscreenBounds(h uintptr) (rect, bool) {
 	if c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd" || c == "Shell_SecondaryTrayWnd" {
 		return rect{}, false
 	}
-	var r rect
-	ok := false
-	if pDwm.Find() == nil {
-		hr, _, _ := pDwm.Call(h, 9, uintptr(unsafe.Pointer(&r)), unsafe.Sizeof(r))
-		ok = hr == 0 && r.w() > 0 && r.h() > 0
-	}
-	if !ok {
-		r, ok = winRect(h)
-	}
+	r, ok := visibleWindowRect(h)
 	if !ok {
 		return rect{}, false
 	}
 	b := monitorOf(h).Bounds
 	return r, r.L <= b.L+1 && r.T <= b.T+1 && r.R >= b.R-1 && r.B >= b.B-1
+}
+
+// Extended frame bounds exclude the otherwise invisible resize border.
+func visibleWindowRect(h uintptr) (rect, bool) {
+	var r rect
+	if pDwm.Find() == nil {
+		hr, _, _ := pDwm.Call(h, 9, uintptr(unsafe.Pointer(&r)), unsafe.Sizeof(r))
+		if hr == 0 && r.w() > 0 && r.h() > 0 {
+			return r, true
+		}
+	}
+	return winRect(h)
 }
 func idle() uint32 {
 	li := inputInfo{Size: 8}

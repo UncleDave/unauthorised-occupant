@@ -103,6 +103,7 @@ type scene struct {
 	nudgeFrom                rect
 	answeredAt               time.Time
 	tape                     *tapeWalk
+	measurement              measurementTarget
 	tapeAnchor               int32
 	tapeVisible, bubbleBelow bool
 }
@@ -129,7 +130,9 @@ type application struct {
 	visualWidth, visualHeight                                        int32
 	armed                                                            *arm
 	undo                                                             *moved
-	screenFG                                                         uintptr
+	screenFG, measureFG                                              uintptr
+	measureTime                                                      time.Time
+	measurePID                                                       uint32
 	trayOK                                                           bool
 	trayNext, screenTryNext                                          time.Time
 	githubArmed                                                      *liveGitHub
@@ -550,6 +553,7 @@ func (a *application) desktopForeground() uintptr {
 		}
 		return 0
 	}
+	a.rememberMeasurementWindow(fg)
 	a.screenFG = fg
 	return fg
 }
@@ -584,15 +588,22 @@ func (a *application) play(e Event, guard bool, target *arm) {
 		return
 	}
 	m := displayChoice{info: monitorOf(fg)}
+	var measurement measurementTarget
+	if e.Kind == "measure" {
+		if window, ok := a.measurementWindow(fg); ok {
+			measurement = window
+			m.info = monitorOf(window.hwnd)
+		}
+	}
 	if guard && target == nil && e.Arg != "bean-poke" && canRoam(e.Kind) && a.rand.Intn(3) == 0 {
 		if other, ok := a.otherDisplay(fg, rect{}); ok {
 			m = other
 		}
 	}
-	a.playOn(e, guard, target, fg, m, false)
+	a.playOn(e, guard, target, m, false, measurement)
 }
 
-func (a *application) playOn(e Event, guard bool, target *arm, fg uintptr, display displayChoice, fullscreen bool) {
+func (a *application) playOn(e Event, guard bool, target *arm, display displayChoice, fullscreen bool, measurement measurementTarget) {
 	m := display.info
 	r, scale := m.Work, a.scaleFor(m)
 	d := scale.px
@@ -616,12 +627,11 @@ func (a *application) playOn(e Event, guard bool, target *arm, fg uintptr, displ
 		left = false
 	}
 	var tape *tapeWalk
-	if e.Kind == "measure" {
-		if b, ok := winRect(fg); ok && fg != 0 && yes(pVisible, fg) {
-			if walk, ok := makeTapeWalk(b.L, b.R, r.L, r.R, scale); ok {
-				end = point{walk.start, max(r.T+d(4), min(b.T-d(31), r.B-d(95)))}
-				tape, left = &walk, true
-			}
+	if e.Kind == "measure" && measurement.hwnd != 0 {
+		walk, y, ok := placeTapeWalk(measurement.bounds.box(), r.box(), scale)
+		if ok {
+			end = point{walk.start, y}
+			tape, left = &walk, true
 		}
 	}
 	if target != nil {
@@ -643,7 +653,7 @@ func (a *application) playOn(e Event, guard bool, target *arm, fg uintptr, displ
 	if !left {
 		from = r.R + d(60)
 	}
-	a.scene = &scene{event: e, display: display, fullscreenVisit: fullscreen, started: time.Now(), work: r, scale: scale, left: left, target: end, from: from, guard: guard, targetArm: target, tape: tape}
+	a.scene = &scene{event: e, display: display, fullscreenVisit: fullscreen, started: time.Now(), work: r, scale: scale, left: left, target: end, from: from, guard: guard, targetArm: target, tape: tape, measurement: measurement}
 	a.showBubble = false
 	a.hiding = false
 	a.currentText = e.Text
@@ -671,6 +681,10 @@ func (a *application) animate() {
 	fg := a.desktopForeground()
 	covered, fullscreen := fullscreenBounds(fg)
 	if a.m.Paused || a.quiet(fg) || !s.monitorStillSafe(fg, covered, fullscreen) {
+		a.finishScene()
+		return
+	}
+	if s.tape != nil && !s.measurement.stillInPlace() {
 		a.finishScene()
 		return
 	}
