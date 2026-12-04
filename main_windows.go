@@ -856,6 +856,8 @@ func (a *application) execute(s *scene) {
 				a.currentText = "The browser refused to discuss it."
 				a.audit("Browser tab", "Windows did not accept the request.", "")
 			} else {
+				a.m.LastWebsite = e.Arg
+				a.persist()
 				a.audit("Browser tab", "Asked Windows to open a fixed public page.", "Close that tab in the browser.")
 			}
 

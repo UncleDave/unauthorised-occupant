@@ -34,7 +34,7 @@ type Memory struct {
 	Answers                                  map[string]string
 	Queue                                    []Event
 	Recent                                   []string
-	LastAction, LastName                     string
+	LastAction, LastName, LastWebsite        string
 	Case, Horses, Chapter                    int
 	PRClosed, SurpriseNudges, SurpriseCloses bool
 }
@@ -53,7 +53,30 @@ var websites = map[string]string{
 	"belgium": "https://en.wikipedia.org/wiki/Belgium",
 	"horse":   "https://en.wikipedia.org/wiki/Horse",
 	"shed":    "https://en.wikipedia.org/wiki/Shed",
+	"sofa":    "https://en.wikipedia.org/wiki/Moving_sofa_problem",
 }
+var rehearsalWebsites = [...]Event{
+	{Kind: "browser", Arg: "goose", Text: "Explain the goose."},
+	{Kind: "browser", Arg: "belgium", Text: "The matter has been referred to Belgium."},
+	{Kind: "browser", Arg: "horse", Text: "Can you identify this individual?"},
+	{Kind: "browser", Arg: "shed", Text: "This meets our minimum requirements."},
+	{Kind: "browser", Arg: "sofa", Text: "It won't go round the corner. I have brought evidence."},
+}
+
+// The menu and spontaneous visits share an allowlist. Don't send the
+// rehearsal to the last page that Windows accepted, even after restart.
+func pickWebsiteRehearsal(r *rand.Rand, last string) Event {
+	var pool [len(rehearsalWebsites)]Event
+	n := 0
+	for _, e := range rehearsalWebsites {
+		if e.Arg != last {
+			pool[n] = e
+			n++
+		}
+	}
+	return pool[r.Intn(n)]
+}
+
 var quiet = []Event{
 	{"speak", "You're the previous owner, correct?", "", time.Time{}},
 	{"speak", "Wednesday has been deprecated. Continue as normal.", "", time.Time{}},

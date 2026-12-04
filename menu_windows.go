@@ -273,7 +273,7 @@ func (a *application) menu() {
 	case menuTryPR:
 		a.play(Event{Kind: "pr", Text: "The code is fine. I object to the circumstances under which it was written."}, false, nil)
 	case menuTryWebsite:
-		a.play(Event{Kind: "browser", Arg: "goose", Text: "Explain."}, false, nil)
+		a.play(pickWebsiteRehearsal(a.rand, a.m.LastWebsite), false, nil)
 	case menuStartWithWindows:
 		if startupErr == nil {
 			if err := setStartup(!startup); err != nil {
