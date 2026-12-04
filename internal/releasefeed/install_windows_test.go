@@ -45,3 +45,50 @@ func TestWindowsPublisherCheckRejectsUnsignedFile(t *testing.T) {
 		t.Fatal("Windows unexpectedly trusted the unsigned test binary")
 	}
 }
+
+// Exercise the actual opt-in entry point on NTFS using an ephemeral signing
+// key and temporary bytes. No network, installed app, or process launch.
+func TestWindowsInstallOnQuitSignedFixture(t *testing.T) {
+	release, dir, old, next := installFixture(t)
+	current := filepath.Join(dir, installedName)
+	digest, err := LocalExecutableDigest(current)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := release.InstallOnQuitWindows(dir, next, digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantBinary(t, current, next)
+	wantBinary(t, result.Backup, old)
+	mark, err := os.ReadFile(current + ":Zone.Identifier")
+	if err != nil || !strings.Contains(string(mark), "ZoneId=3") {
+		t.Fatalf("internet zone marker missing after install: %q, %v", mark, err)
+	}
+}
+
+func TestWindowsInstallOnQuitRefusesChangedFiles(t *testing.T) {
+	release, dir, old, next := installFixture(t)
+	current := filepath.Join(dir, installedName)
+	digest, err := LocalExecutableDigest(current)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tampered := append(append([]byte(nil), next...), '!')
+	if _, err := release.InstallOnQuitWindows(dir, tampered, digest); err == nil {
+		t.Fatal("installed bytes not covered by the signature")
+	}
+	wantBinary(t, current, old)
+	changed := []byte("changed since accepting the update")
+	if err := os.WriteFile(current, changed, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := release.InstallOnQuitWindows(dir, next, digest); err == nil {
+		t.Fatal("overwrote a copy that changed after approval")
+	}
+	wantBinary(t, current, changed)
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 1 || entries[0].Name() != installedName {
+		t.Fatalf("a refused update left files behind: %v, %v", entries, err)
+	}
+}
