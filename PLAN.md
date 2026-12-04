@@ -72,7 +72,7 @@ A little guy lives on the Windows desktop and has a life of his own. Most visits
 - [ ] Verify the horse scene, delayed callback, and optional Desktop placement on live Windows.
 - [x] Add an opt-in per-user sign-in entry for the current executable, removable from the tray.
 - [ ] Verify Windows sign-in, opt-out, and moving the portable app in a live Windows pass.
-- [ ] Choose a private update channel, verify signed artifacts, and test updating without losing state or bypassing Windows security.
+- [ ] Use public GitHub Releases for token-free downloads, verify signed artifacts, and test updating without losing state or bypassing Windows security.
 
 ## Windows test status
 
