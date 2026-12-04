@@ -96,3 +96,26 @@ func placeTapeWalk(window, work displayBox, scale uiScale) (tapeWalk, int32, boo
 	walk, ok := makeTapeWalk(window.left, window.right, work.left, work.right, scale)
 	return walk, lineY - d(36), ok
 }
+
+var tapeRemarks = [...]string{
+	"Hmm.",
+	"Interesting.",
+	"Oh.",
+	"I see.",
+	"That's about right.",
+	"Well, then.",
+	"The width remains under investigation.",
+}
+
+func tapeRemark(last string, pick func(int) int) string {
+	for i, line := range tapeRemarks {
+		if last == line {
+			j := pick(len(tapeRemarks) - 1)
+			if j >= i {
+				j++
+			}
+			return tapeRemarks[j]
+		}
+	}
+	return tapeRemarks[pick(len(tapeRemarks))]
+}

@@ -108,3 +108,25 @@ func TestNeitherSpriteCanCrossAVisitMonitor(t *testing.T) {
 		}
 	}
 }
+
+func TestTapeRemarksVaryWithoutConsecutiveRepeats(t *testing.T) {
+	for _, previous := range tapeRemarks {
+		got := make(map[string]bool)
+		for draw := 0; draw < len(tapeRemarks)-1; draw++ {
+			remark := tapeRemark(previous, func(n int) int {
+				if n != len(tapeRemarks)-1 {
+					t.Fatalf("draw included previous remark: bound %d", n)
+				}
+				return draw
+			})
+			if remark == previous || got[remark] {
+				t.Fatalf("previous %q, repeated candidate %q", previous, remark)
+			}
+			got[remark] = true
+		}
+	}
+	if tapeRemark("", func(n int) int { return 0 }) != "Hmm." ||
+		tapeRemark("", func(n int) int { return 1 }) != "Interesting." {
+		t.Fatal("expected the two understated remarks")
+	}
+}

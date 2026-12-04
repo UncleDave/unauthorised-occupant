@@ -133,7 +133,7 @@ type application struct {
 	hotkey, moveHotkey, inMenu, busy, showBubble, hiding, tallOffice bool
 	scene                                                            *scene
 	frame, horseGait                                                 int
-	currentText, style, hat                                          string
+	currentText, style, hat, lastTapeRemark                          string
 	spriteBox                                                        rect
 	armed                                                            *arm
 	undo                                                             *moved

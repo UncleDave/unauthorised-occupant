@@ -157,8 +157,9 @@ func (a *application) menu() {
 		}
 	case menuTryMeasure:
 		if live && canMeasure && measureTarget.stillInPlace() && !a.m.Paused && a.scene == nil && !a.blockedHere(measureTarget.hwnd) {
-			m := displayChoice{info: monitorOf(measureTarget.hwnd)}
-			a.playOn(Event{Kind: "measure", Text: "The width remains under investigation."}, false, nil, m, false, measureTarget)
+			m := monitorChoiceOf(measureTarget.hwnd)
+			a.lastTapeRemark = tapeRemark(a.lastTapeRemark, a.rand.Intn)
+			a.playOn(Event{Kind: "measure", Text: a.lastTapeRemark}, false, nil, m, false, measureTarget)
 		}
 	case menuTryQuestion:
 		if _, named := a.m.Answers["department"]; live && a.m.Question == "" && !named && !a.blockedHere(a.desktopForeground()) {
